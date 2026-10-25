@@ -5,6 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Plain settings, not secrets: their values (e.g. "production", the site URL) are meant to appear in the site's
+  # code, so Netlify's secret scan must not flag them. Real keys stay scanned.
+  SECRETS_SCAN_OMIT_KEYS = "SITE_ENV,NEXT_PUBLIC_SITE_URL,TRUST_NETLIFY,EMAIL_FROM,CLOUDINARY_CLOUD_NAME"
 
 [functions]
   directory = "netlify/functions"
