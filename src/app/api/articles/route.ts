@@ -8,7 +8,8 @@ export async function GET(req: Request) {
   try {
     const filters = parseFilters(Object.fromEntries(new URL(req.url).searchParams));
     const page = await listArticles({ kind: "all" }, filters, 8);
-    return NextResponse.json(page, { headers: { "cache-control": "public, s-maxage=60, stale-while-revalidate=300" } });
+    // Not stored by shared caches: Netlify's CDN ignores the query string (?page=2), so every page would get page 1.
+    return NextResponse.json(page, { headers: { "cache-control": "private, no-store" } });
   } catch (err) {
     return errorResponse(err);
   }

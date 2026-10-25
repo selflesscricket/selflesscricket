@@ -336,6 +336,17 @@ describe("anonymous visitor id", async () => {
   });
 });
 
+describe("query-based API answers are never shared-cached", async () => {
+  it("search and load-more send private, no-store (CDNs may ignore the query string)", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["src/app/api/search/route.ts", "src/app/api/articles/route.ts"]) {
+      const src = fs.readFileSync(f, "utf8");
+      expect(src).toContain('"cache-control": "private, no-store"');
+      expect(src).not.toMatch(/s-maxage|"public/);
+    }
+  });
+});
+
 describe("sign-in code resend wait", async () => {
   const { requestCode } = await import("@/lib/auth/otp");
 

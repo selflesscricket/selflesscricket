@@ -21,7 +21,9 @@ export async function GET(req: Request) {
         articles: articles.map((a) => ({ title: a.title, slug: a.slug, published_at: a.published_at, category: a.category })),
         ...entities,
       },
-      { headers: { "cache-control": "public, max-age=60, s-maxage=300" } },
+      // Never stored by shared caches: Netlify's CDN ignores the ?q= part of the address, so a cached answer
+      // for one search would be returned for every other search.
+      { headers: { "cache-control": "private, no-store" } },
     );
   } catch (err) {
     return errorResponse(err);
