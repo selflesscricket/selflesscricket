@@ -94,10 +94,28 @@ export const VISITOR_COOKIE = "sc_vid";
 
 /**
  * Anonymous, random per-browser id for guest likes/comments/views. Contains no personal data;
- * only its HMAC is stored. Set by middleware so it exists before any server component reads it.
+ * only its HMAC is stored. Pages never set it (so they stay cacheable at the CDN edge); the engagement
+ * API routes create it on first use with ensureVisitor().
  */
 export async function visitorHash(): Promise<string | null> {
   const id = (await cookies()).get(VISITOR_COOKIE)?.value;
   if (!id || !/^[A-Za-z0-9_-]{16,64}$/.test(id)) return null;
+  return hmac(id, "visitor");
+}
+
+/** Like visitorHash(), but creates the visitor cookie when the browser doesn't have one yet (route handlers only). */
+export async function ensureVisitor(): Promise<string> {
+  const existing = await visitorHash();
+  if (existing) return existing;
+  const id = randomBytes(16).toString("hex");
+  const h = await headers();
+  (await cookies()).set(VISITOR_COOKIE, id, {
+    httpOnly: true,
+    // Only over HTTPS: a Secure cookie would be dropped when testing on http://<LAN IP>.
+    secure: h.get("x-forwarded-proto") === "https",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   return hmac(id, "visitor");
 }

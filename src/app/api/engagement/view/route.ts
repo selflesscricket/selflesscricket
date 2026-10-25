@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assertLiveArticle, jsonPost } from "@/lib/api";
-import { hmac, rateLimit, visitorHash } from "@/lib/security";
+import { hmac, rateLimit, visitorHash, ensureVisitor } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
 
 async function currentViews(articleId: string): Promise<number | null> {
@@ -17,8 +17,8 @@ const WINDOW_MS = 30 * 60_000;
  * Returns the live total so the page can show an up-to-date count (the page itself is cached).
  */
 export const POST = jsonPost(z.object({ articleId: z.string().uuid() }), async ({ articleId }) => {
-  const visitor = await visitorHash();
-  if (!visitor || !(await rateLimit(`view:${visitor}`, 300, 3600))) return { counted: false, views: await currentViews(articleId) };
+  const visitor = await ensureVisitor();
+  if (!(await rateLimit(`view:${visitor}`, 300, 3600))) return { counted: false, views: await currentViews(articleId) };
   await assertLiveArticle(articleId);
   const windowKey = hmac(`${visitor}:${Math.floor(Date.now() / WINDOW_MS)}`, "view-window");
   const { error } = await db()

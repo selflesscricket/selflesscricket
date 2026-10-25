@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { assertLiveArticle, errorResponse, jsonPost } from "@/lib/api";
-import { HttpError, rateLimit, visitorHash } from "@/lib/security";
+import { HttpError, rateLimit, visitorHash, ensureVisitor } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
 
 async function state(articleId: string, visitor: string | null) {
@@ -29,8 +29,7 @@ export async function GET(req: Request) {
  * This deters casual repeat-liking; it cannot stop someone clearing cookies or using many browsers.
  */
 export const POST = jsonPost(z.object({ articleId: z.string().uuid(), like: z.boolean() }), async ({ articleId, like }) => {
-  const visitor = await visitorHash();
-  if (!visitor) throw new HttpError(400, "Please enable cookies to like stories.");
+  const visitor = await ensureVisitor();
   if (!(await rateLimit(`like:${visitor}`, 30, 600))) throw new HttpError(429, "Too many likes. Slow down a little.");
   await assertLiveArticle(articleId);
   if (like) {

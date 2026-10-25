@@ -85,6 +85,16 @@ async function listArticlesUncached(
   return { items: asCards(data), total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
+/** Top matches for the instant search box: no total count, which full-text search would otherwise compute. */
+export async function quickSearchArticles(term: string, limit = 8): Promise<ArticleCard[]> {
+  const { data, error } = await liveSelect(CARD_SELECT)
+    .textSearch("search", term, { type: "websearch", config: "english" })
+    .order("published_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`quickSearchArticles: ${error.message}`);
+  return asCards(data);
+}
+
 async function latestArticlesUncached(limit: number, excludeIds: string[] = []): Promise<ArticleCard[]> {
   let q = liveSelect(CARD_SELECT).order("published_at", { ascending: false });
   if (excludeIds.length) q = q.not("id", "in", `(${excludeIds.join(",")})`);

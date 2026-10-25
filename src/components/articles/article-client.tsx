@@ -3,31 +3,37 @@
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
-const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+const exact = new Intl.NumberFormat("en-IN");
 
 /**
- * Shows the story's view count and records this visit (one per visitor per day, deduplicated server-side).
- * Starts from the cached count, then shows the live total once the visit is recorded.
+ * Records this visit and shows the story's live view count. The page itself is cached, so its built-in count can be
+ * minutes old: showing it first and then the live number made the count jump. Only the live number is shown now
+ * (the cached one is a fallback if the request fails). Repeat opens by the same visitor within 30 minutes count once.
  */
 export function ViewCount({ articleId, initial }: { articleId: string; initial: number }) {
-  const [views, setViews] = useState(initial);
+  const [views, setViews] = useState<number | null>(null);
   useEffect(() => {
-    const t = setTimeout(() => {
-      fetch("/api/engagement/view", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ articleId }),
-        keepalive: true,
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { views?: number | null } | null) => typeof d?.views === "number" && setViews(d.views))
-        .catch(() => {});
-    }, 800);
-    return () => clearTimeout(t);
-  }, [articleId]);
+    // A repeat request (e.g. a remount) is harmless: the server counts one view per visitor per 30 minutes.
+    fetch("/api/engagement/view", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ articleId }),
+      keepalive: true,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { views?: number | null } | null) => setViews(typeof d?.views === "number" ? d.views : initial))
+      .catch(() => setViews(initial));
+  }, [articleId, initial]);
   return (
-    <span className="inline-flex items-center gap-1" title={`${views.toLocaleString("en-IN")} views`}>
-      · <Eye className="h-3 w-3" aria-hidden /> <span className="tabular-nums">{compact.format(views)}</span> {views === 1 ? "view" : "views"}
+    <span className="inline-flex items-center gap-1">
+      · <Eye className="h-3 w-3" aria-hidden />
+      {views === null ? (
+        <span className="inline-block h-3 w-12 animate-pulse rounded bg-current opacity-15" aria-label="Loading views" />
+      ) : (
+        <span className="tabular-nums">
+          {exact.format(views)} {views === 1 ? "view" : "views"}
+        </span>
+      )}
     </span>
   );
 }

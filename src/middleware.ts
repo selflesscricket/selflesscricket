@@ -1,9 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const VISITOR_COOKIE = "sc_vid";
 const SESSION_COOKIE = "sc_admin";
-
-const secure = (req: NextRequest) => req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
 
 /** The normal 404 page, without revealing that anything exists at this address. */
 function notFound(req: NextRequest) {
@@ -14,9 +11,8 @@ function notFound(req: NextRequest) {
 const PANEL = "/sc-control";
 
 /**
- * 1. Panel pages without a session cookie go to the panel login. This is only a fast path: every panel page
- *    and action still validates the session server-side (requireAdmin).
- * 2. Public visitors get a random anonymous id cookie used for guest likes, comments and views.
+ * Panel pages without a session cookie go to the panel login. This is only a fast path: every panel page
+ * and action still validates the session server-side (requireAdmin).
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -39,23 +35,11 @@ export function middleware(req: NextRequest) {
     return res;
   }
 
-  if (!req.cookies.get(VISITOR_COOKIE)) {
-    const id = crypto.randomUUID().replace(/-/g, "");
-    // Make the id visible to server components rendering this same request.
-    req.cookies.set(VISITOR_COOKIE, id);
-    const res = NextResponse.next({ request: { headers: req.headers } });
-    res.cookies.set(VISITOR_COOKIE, id, {
-      httpOnly: true,
-      secure: secure(req),
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-    });
-    return res;
-  }
   return NextResponse.next();
 }
 
+// Only the panel and the retired /admin address. Public pages skip middleware entirely, so the CDN can serve them
+// straight from its edge cache (the visitor cookie is created by the engagement API routes instead).
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|brand|robots.txt|sitemap.xml|.*\\.(?:png|jpg|svg|webp|ico)$).*)"],
+  matcher: ["/admin", "/admin/:path*", "/sc-control", "/sc-control/:path*"],
 };

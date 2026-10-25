@@ -2,7 +2,7 @@ import { commentSchema, looksAutomated } from "@/features/comments/schema";
 import { getSettings } from "@/features/settings/queries";
 import { assertLiveArticle, jsonPost } from "@/lib/api";
 import { refreshComments } from "@/lib/cache";
-import { HttpError, ipHash, rateLimit, visitorHash } from "@/lib/security";
+import { HttpError, ipHash, rateLimit, visitorHash, ensureVisitor } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
 
 /**
@@ -10,8 +10,7 @@ import { db } from "@/lib/supabase/server";
  * Returns the saved comment so the page can show it to the writer immediately.
  */
 export const POST = jsonPost(commentSchema, async (input) => {
-  const [visitor, ip] = await Promise.all([visitorHash(), ipHash()]);
-  if (!visitor) throw new HttpError(400, "Please enable cookies to comment.");
+  const [visitor, ip] = await Promise.all([ensureVisitor(), ipHash()]);
 
   // Independent checks run together: each is a database round trip.
   const [perVisitor, perIp, article, settings] = await Promise.all([

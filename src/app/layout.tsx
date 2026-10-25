@@ -43,6 +43,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
+        {/* Story images and videos come from Cloudinary: open that connection while the page is still loading. */}
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <style id="brand-theme" dangerouslySetInnerHTML={{ __html: themeCss(appearance.primary) }} />
       </head>

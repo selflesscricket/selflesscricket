@@ -14,9 +14,11 @@ type Result = {
   teams: Entity[];
   tournaments: Entity[];
   tags: Entity[];
+  categories?: Entity[];
 };
 
 const GROUPS: { key: Exclude<keyof Result, "articles">; label: string; prefix: string }[] = [
+  { key: "categories", label: "Category", prefix: "/category/" },
   { key: "players", label: "Player", prefix: "/player/" },
   { key: "teams", label: "Team", prefix: "/team/" },
   { key: "tournaments", label: "Tournament", prefix: "/tournament/" },
@@ -81,7 +83,7 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
     onClose();
     router.push(href);
   };
-  const entities = result ? GROUPS.flatMap((g) => result[g.key].map((e) => ({ ...e, href: g.prefix + e.slug, label: g.label }))) : [];
+  const entities = result ? GROUPS.flatMap((g) => (result[g.key] ?? []).map((e) => ({ ...e, href: g.prefix + e.slug, label: g.label }))) : [];
   const empty = result && !result.articles.length && !entities.length;
 
   return (

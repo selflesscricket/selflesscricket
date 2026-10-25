@@ -318,6 +318,24 @@ describe("visitors only see their own data", async () => {
   });
 });
 
+describe("anonymous visitor id", async () => {
+  const { ensureVisitor, visitorHash } = await import("@/lib/security");
+  const { config } = await import("@/middleware");
+
+  it("is created on first like/view/comment and then reused", async () => {
+    expect(await visitorHash()).toBeNull();
+    const first = await ensureVisitor();
+    expect(jar.get("sc_vid")).toMatch(/^[0-9a-f]{32}$/);
+    expect(cookieOpts.get("sc_vid")).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+    expect(await ensureVisitor()).toBe(first);
+    expect(await visitorHash()).toBe(first);
+  });
+
+  it("public pages skip middleware, so the CDN can cache them", () => {
+    expect(config.matcher).toEqual(["/admin", "/admin/:path*", "/sc-control", "/sc-control/:path*"]);
+  });
+});
+
 describe("sign-in code resend wait", async () => {
   const { requestCode } = await import("@/lib/auth/otp");
 
