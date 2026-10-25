@@ -10,28 +10,34 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
  * Story pages deliberately avoid CONTENT_TAG (their sidebars refresh on a timer), so saving one story or
  * posting a comment doesn't make every other story rebuild on its next visit.
  */
+/**
+ * Safety-net refresh for public data, in seconds. Edits refresh what they change immediately (tags below), and
+ * Trending is recomputed every 15 minutes, so a longer window costs nothing and lets the CDN serve cached pages.
+ */
+export const PUBLIC_REVALIDATE = 900;
+
 export const CONTENT_TAG = "content";
 export const TAXONOMY_TAG = "taxonomy";
 export const ARTICLES_TAG = "articles";
 export const articleTag = (slug: string) => `article:${slug}`;
 export const commentsTag = (articleId: string) => `comments:${articleId}`;
 
-export function cached<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, revalidate = 300): (...args: A) => Promise<R> {
+export function cached<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, revalidate = PUBLIC_REVALIDATE): (...args: A) => Promise<R> {
   return unstable_cache(fn, [key], { tags: [CONTENT_TAG], revalidate });
 }
 
 /** Cached under tags derived from the arguments (e.g. one story's slug). */
-export function cachedBy<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, tags: (...args: A) => string[], revalidate = 300): (...args: A) => Promise<R> {
+export function cachedBy<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, tags: (...args: A) => string[], revalidate = PUBLIC_REVALIDATE): (...args: A) => Promise<R> {
   return (...args: A) => unstable_cache(() => fn(...args), [key, ...args.map((a) => JSON.stringify(a))], { tags: tags(...args), revalidate })();
 }
 
 /** Cached under one fixed tag other than CONTENT_TAG. */
-export function cachedTag<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, tag: string, revalidate = 300): (...args: A) => Promise<R> {
+export function cachedTag<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, tag: string, revalidate = PUBLIC_REVALIDATE): (...args: A) => Promise<R> {
   return unstable_cache(fn, [key], { tags: [tag], revalidate });
 }
 
 /** Refreshed on a timer only (story-page sidebars), never by a save. */
-export function cachedTimed<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, revalidate = 300): (...args: A) => Promise<R> {
+export function cachedTimed<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, revalidate = PUBLIC_REVALIDATE): (...args: A) => Promise<R> {
   return unstable_cache(fn, [key], { revalidate });
 }
 

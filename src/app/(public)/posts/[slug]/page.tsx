@@ -10,7 +10,7 @@ import { getSettings } from "@/features/settings/queries";
 import { db } from "@/lib/supabase/server";
 import { absoluteUrl, articleLd, breadcrumbLd, jsonLd, pageMetadata } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 900;
 export const dynamicParams = true;
 // Every published story is rendered at build time so none has a slow first visit; new ones render once, then are cached.
 export async function generateStaticParams() {
