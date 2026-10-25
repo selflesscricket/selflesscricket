@@ -1,0 +1,31 @@
+import { AdminHeader } from "@/components/admin/ui";
+import { XModeToggle } from "@/components/admin/x-mode-toggle";
+import { accountStatusAction, xTokenStatus } from "@/features/x-import/actions";
+import { getSettings } from "@/features/settings/queries";
+import { activeCategories } from "@/features/taxonomy/queries";
+import { ImportX } from "./import-x";
+
+export const metadata = { title: "Post from X" };
+// Copying a post's photos and videos to Cloudinary can take a while.
+export const maxDuration = 60;
+
+export default async function ImportXPage() {
+  const [{ xImport }, categories, status, token] = await Promise.all([getSettings(), activeCategories(), accountStatusAction(), xTokenStatus()]);
+  return (
+    <>
+      <AdminHeader title="Post from X" description="Pick posts from your X account and publish them as stories." />
+      <div className="mb-5">
+        <XModeToggle initial={xImport.storePosts} />
+      </div>
+      <ImportX
+        account={xImport.account}
+        token={token}
+        categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+        defaultCategoryId={xImport.defaultCategoryId}
+        storePosts={xImport.storePosts}
+        checkedAt={status.checkedAt}
+        moreOlder={status.moreOlder}
+      />
+    </>
+  );
+}

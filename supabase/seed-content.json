@@ -1,0 +1,60 @@
+{
+  "content": {
+    "tickerText": "SELFLESS CRICKET",
+    "tagStrip": ["Breaking News", "IPL", "International", "Records & Stats", "Player News", "Transfers", "Fan Reactions", "Viral Moments"],
+    "homeAbout": "\"Selfless Cricket\" is one of the largest cricket news communities. Founded in 2022 as a Rohit Sharma fanpage, it has grown into a viral cricket content platform bringing fans live news, statistics, trending discussions and memes — from breaking news and match updates to viral moments and fan conversations.",
+    "aboutHeadline": "From a Rohit Sharma fanpage to one of cricket's largest news communities",
+    "aboutParagraphs": [
+      "\"Selfless Cricket\" is one of the largest cricket news communities online. Founded in 2022 as a Rohit Sharma fanpage, it has grown into a viral cricket content platform bringing fans news, statistics, trending discussions and memes.",
+      "We deliver the latest cricket news, insights and conversations to fans around the world — from breaking news and match updates to viral moments and fan reactions."
+    ],
+    "timeline": [
+      { "year": "2022", "text": "Started as a Rohit Sharma fanpage, posting reactions and edits after every innings." },
+      { "year": "2023", "text": "Grew beyond one player into a full cricket news account, covering IPL, international series, and transfer chatter." },
+      { "year": "2024", "text": "Crossed six figures in combined followers as the account became a go-to source for fast match reactions." },
+      { "year": "2025", "text": "Expanded onto Threads and Instagram at scale, with brand collaborations from Swiggy to Netflix." },
+      { "year": "2026", "text": "Selfless Cricket becomes a proper news site — this one — turning years of posts into real articles." }
+    ],
+    "values": [
+      { "title": "Unity", "text": "Cricket is bigger than fandoms. We cover every team, every fanbase, without playing favourites in how we report." },
+      { "title": "Authenticity", "text": "No manufactured outrage, no clickbait for its own sake. If it is on this site, it is because it actually happened." },
+      { "title": "Unbiased", "text": "Praise and criticism go where they are earned, regardless of which player, team, or board is involved." }
+    ],
+    "footerBlurb": "Cricket news, stats and stories for millions of fans. Founded in 2022 as a Rohit Sharma fanpage — now one of the largest cricket news communities online.",
+    "privacyUpdated": "24 October 2026",
+    "privacyBody": "Selfless Cricket (\"we\", \"us\", or \"our\") operates this website. This policy explains what we collect when you visit, and how we use and protect it.\n\n## 1. Information we collect\n\nYou do not need an account to read, like, or comment. We collect:\n\n- Limited technical information such as browser type, pages visited and approximate location derived from your IP address.\n- A random anonymous identifier stored in a cookie, used only so that a like or view from your browser is counted once. It contains no personal details.\n- If you comment: the display name and comment you submit, and an email address if you choose to give one. Email addresses are never shown publicly.\n- If you use the contact form: your name, email address, optional company name and message.\n\nIP addresses and the anonymous identifier are stored only in hashed form, and are used to prevent spam and abuse.\n\n## 2. Cookies and similar technologies\n\nWe use a small number of cookies to remember your theme preference, count likes and views once per browser, and protect forms from abuse. If advertising or analytics are enabled, those providers may set their own cookies. You can control or disable cookies in your browser settings, though some features may stop working.\n\n## 3. Advertising\n\nWe may use Google AdSense and other third-party advertising services. These providers may use cookies to serve ads based on your prior visits to this and other websites. You can opt out of personalised advertising in Google Ads Settings, and of many third-party vendors at www.aboutads.info.\n\n## 4. Analytics\n\nWe may use third-party analytics services to understand how visitors use the site. These may collect pages visited and time spent, and may use cookies to do so.\n\n## 5. How we use information\n\n- To operate, maintain, and improve the site.\n- To show likes, comments and reading statistics.\n- To moderate comments and prevent spam.\n- To respond to messages you send us.\n- To display relevant advertising, where enabled.\n\n## 6. Comments\n\nComments appear on the site and may be hidden or removed by moderators. To ask for a comment you wrote to be removed, contact us with the story and the name you used.\n\n## 7. Third-party links and embeds\n\nStories may link to or embed content from other services such as X. Those services have their own privacy policies, and embedded content may behave as if you visited that service directly.\n\n## 8. Retention\n\nContact messages are kept for as long as needed to respond and for our records. Anonymous view and like records are kept to calculate rankings; rate-limit records are deleted within a day.\n\n## 9. Contact\n\nQuestions about this policy? Email us or use our contact form at /contact."
+  },
+  "navigation": {
+    "headerLinks": [
+      { "label": "About", "href": "/about" },
+      { "label": "Contact", "href": "/contact" }
+    ],
+    "browse": [
+      { "label": "Players", "href": "/players" },
+      { "label": "Teams", "href": "/teams" },
+      { "label": "Tournaments", "href": "/tournaments" },
+      { "label": "Best Stories", "href": "/best-stories" },
+      { "label": "Archive", "href": "/year" }
+    ],
+    "footer": [
+      { "title": "Explore", "links": [
+        { "label": "Latest News", "href": "/" },
+        { "label": "Trending Now", "href": "/search?sort=trending" },
+        { "label": "Best Stories", "href": "/best-stories" },
+        { "label": "Archive by Year", "href": "/year" }
+      ] },
+      { "title": "Browse", "links": [
+        { "label": "Players", "href": "/players" },
+        { "label": "Teams", "href": "/teams" },
+        { "label": "Tournaments", "href": "/tournaments" },
+        { "label": "All Categories", "href": "/blog" }
+      ] },
+      { "title": "Selfless Cricket", "links": [
+        { "label": "About Us", "href": "/about" },
+        { "label": "Contact", "href": "/contact" },
+        { "label": "Work With Us", "href": "/contact?type=work" },
+        { "label": "Privacy Policy", "href": "/privacy-policy" }
+      ] }
+    ]
+  }
+}

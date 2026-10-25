@@ -1,26 +1,187 @@
 @import "tailwindcss";
 
+/* Dark mode follows [data-theme="dark"] on <html>, set before first paint. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Design tokens. --brand* come from the database at request time (themeCss()); defaults match #0984e3.
+ * "ink" is the always-dark surface used by the hero, footer and admin sidebar in both themes.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand: #0984e3;
+  --brand-fg: #ffffff;
+  --brand-text: #0770c2;
+  --brand-soft: #e6f2fc;
+
+  --bg: #f4f6f9;
+  --surface: #eaedf2;
+  --card: #ffffff;
+  --fg: #0a0e14;
+  --muted: #5a6474;
+  --subtle: #8b95a5;
+  --border: #e1e5eb;
+  --ink: #05070b;
+  --ink-2: #0c1118;
+  --danger: #d6453b;
+  --success: #17a058;
+  --warning: #c27c0e;
+  --shadow: 0 1px 2px rgb(10 14 20 / 0.04), 0 8px 24px -12px rgb(10 14 20 / 0.12);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #06080c;
+  --surface: #0e131b;
+  --card: #10161f;
+  --fg: #f1f4f8;
+  --muted: #9ba5b4;
+  --subtle: #697486;
+  --border: #1c2430;
+  --danger: #ff6b5e;
+  --success: #3fd38a;
+  --warning: #f2b543;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --animate-marquee: marquee 55s linear infinite;
+  --animate-fade-up: fade-up 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-slide-in: slide-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.25s ease-out both;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Keyboard focus ring for links and buttons. Text fields get a quieter style (see components/ui/field). */
+:where(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+input:focus, textarea:focus, select:focus { outline: none; }
+
+/* Everything clickable shows the hand cursor; disabled controls show "not allowed". */
+a[href], button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], summary, select, label[for],
+input[type="checkbox"], input[type="radio"], input[type="color"], input[type="file"], input[type="submit"] {
+  cursor: pointer;
+}
+button:disabled, [aria-disabled="true"], select:disabled, input:disabled { cursor: not-allowed; }
+
+::selection {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+/* Hide scrollbars on horizontal rails while keeping them scrollable. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Outlined display text used by the ticker and big numbers. */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--fg);
+}
+.text-outline-white { color: transparent; -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.9); }
+
+/* Reveal-on-scroll (see <Reveal>): content is visible without JS; JS adds the animation. */
+[data-reveal="pending"] { opacity: 0; transform: translateY(16px); }
+[data-reveal="shown"] { animation: var(--animate-fade-up); }
+
+/* Article body typography */
+.prose-article {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.prose-article > * + * { margin-top: 1.1em; }
+.prose-article h2 { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; margin-top: 1.8em; }
+.prose-article h3 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; font-weight: 700; margin-top: 1.5em; }
+.prose-article a { color: var(--brand-text); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.prose-article blockquote {
+  border-left: 4px solid var(--brand);
+  background: var(--brand-soft);
+  border-radius: 0 1rem 1rem 0;
+  padding: 1rem 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.prose-article ul { list-style: disc; padding-left: 1.4rem; }
+.prose-article ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-article li + li { margin-top: 0.35em; }
+.prose-article img { border-radius: 1rem; width: 100%; height: auto; }
+.prose-article figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+.prose-article hr { border-color: var(--border); }
+.prose-article [data-x-embed] { max-width: 550px; margin-left: auto; margin-right: auto; }
+@media (min-width: 768px) {
+  .prose-article { font-size: 1.125rem; }
+}
+
+/* Tiptap editor */
+.tiptap { outline: none; min-height: 360px; }
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--subtle);
+  pointer-events: none;
+  height: 0;
+}
+.tiptap [data-x-embed] {
+  border: 1px dashed var(--brand);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
 }

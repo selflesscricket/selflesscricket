@@ -1,0 +1,34 @@
+import { EntityManager } from "@/components/admin/entity-manager";
+import { AdminHeader } from "@/components/admin/ui";
+import { db } from "@/lib/supabase/server";
+
+export const metadata = { title: "Categories" };
+
+export default async function CategoriesAdminPage() {
+  const { data } = await db().from("categories").select("*").order("sort_order").order("name");
+  const rows = (data ?? []) as { id: string; name: string; slug: string }[];
+  const counts = Object.fromEntries(
+    await Promise.all(
+      rows.map(async (c) => [c.id, (await db().from("article_categories").select("article_id", { count: "exact", head: true }).eq("category_id", c.id)).count ?? 0] as const),
+    ),
+  );
+  return (
+    <>
+      <AdminHeader title="Categories" description="The order here is the order in the site's category menu. Numbers show how many articles each has." />
+      <EntityManager
+        kind="categories"
+        singular="Category"
+        publicPrefix="/category/"
+        sortable
+        counts={counts}
+        items={rows}
+        fields={[
+          { name: "description", label: "Description", type: "textarea", hint: "Shown at the top of the category page." },
+          { name: "seo_title", label: "Search title (optional)", type: "text" },
+          { name: "seo_description", label: "Search description (optional)", type: "textarea" },
+          { name: "active", label: "Show on the website", type: "checkbox" },
+        ]}
+      />
+    </>
+  );
+}
