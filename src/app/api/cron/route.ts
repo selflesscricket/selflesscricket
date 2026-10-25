@@ -4,9 +4,9 @@ import { safeEqualText } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
 
 /**
- * Periodic job (Vercel Cron, see vercel.json): recomputes Trending Now, flips scheduled articles whose
+ * Periodic job (Vercel Cron in vercel.json, or the Netlify scheduled function in netlify/functions/cron.mts): recomputes Trending Now, flips scheduled articles whose
  * time has come to "published", purges expired auth rows and refreshes cached pages.
- * Protected by CRON_SECRET, which Vercel sends as a Bearer token.
+ * Protected by CRON_SECRET, sent as a Bearer token.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

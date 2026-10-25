@@ -19,6 +19,7 @@ const schema = z.object({
   ENCRYPTION_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   TRUST_CLOUDFLARE: z.string().optional(),
+  TRUST_NETLIFY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

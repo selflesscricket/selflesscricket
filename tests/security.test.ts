@@ -38,6 +38,7 @@ beforeEach(() => {
   adminAllowed = true;
   actingAdmin = { id: "a1", role: "editor", email: "editor@example.com" };
   delete process.env.TRUST_CLOUDFLARE;
+  delete process.env.TRUST_NETLIFY;
 });
 
 describe("admin sessions", async () => {
@@ -176,6 +177,14 @@ describe("request handling", async () => {
     expect(await clientIp()).toBe("9.9.9.9");
     process.env.TRUST_CLOUDFLARE = "1";
     expect(await clientIp()).toBe("1.2.3.4");
+  });
+
+  it("uses Netlify's client IP header only when Netlify is trusted", async () => {
+    reqHeaders.set("x-nf-client-connection-ip", "203.0.113.9");
+    reqHeaders.set("x-forwarded-for", "198.51.100.1");
+    expect(await clientIp()).toBe("198.51.100.1");
+    process.env.TRUST_NETLIFY = "1";
+    expect(await clientIp()).toBe("203.0.113.9");
   });
 
   it("does not accept junk as an IP address", async () => {

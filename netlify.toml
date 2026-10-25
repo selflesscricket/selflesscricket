@@ -1,0 +1,10 @@
+# Netlify deployment. Next.js is detected automatically (Netlify's Next.js runtime handles pages, API routes and middleware).
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"

@@ -40,7 +40,7 @@ everything from a private control panel.
 | Email | [Resend](https://resend.com) (sign-in codes and contact notifications) |
 | Editor | [Tiptap](https://tiptap.dev) |
 | Validation and tests | Zod, Vitest |
-| Hosting | [Vercel](https://vercel.com), with a cron job every 15 minutes for scheduled stories |
+| Hosting | [Netlify](https://netlify.com) or [Vercel](https://vercel.com), with a job every 15 minutes for scheduled stories |
 
 ## Running it locally
 
@@ -72,6 +72,19 @@ ignores, and in your hosting provider's settings. **Never commit them.**
 | `X_BEARER_TOKEN`, `ENCRYPTION_KEY` | Importing posts from X (the token can also be saved, encrypted, in the panel) |
 | `CRON_SECRET` | Protects the scheduled-publishing endpoint |
 | `TRUST_CLOUDFLARE` | Set to `1` only if Cloudflare sits in front of the site |
+| `TRUST_NETLIFY` | Set to `1` when hosting on Netlify (so rate limits use the real visitor IP) |
+
+## Deploying on Netlify
+
+The repo is ready for Netlify: `netlify.toml` sets up the build, and `netlify/functions/cron.mts` runs scheduled
+publishing every 15 minutes (the Netlify version of the Vercel cron in `vercel.json`).
+
+1. **Import:** in Netlify, choose Add new site → Import an existing project → GitHub, then this repo. Keep the
+   detected settings.
+2. **Environment variables:** in Site configuration → Environment variables, add every variable from the table above
+   (Import from a .env file is quickest). Also set `SITE_ENV=production` and `TRUST_NETLIFY=1`.
+3. **Deploy:** every push to `main` redeploys automatically.
+4. **Domain:** under Domain management, add your domain and the DNS records Netlify shows.
 
 ## Scripts
 

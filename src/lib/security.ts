@@ -42,8 +42,10 @@ export function randomOtp(): string {
  */
 export async function clientIp(): Promise<string> {
   const h = await headers();
+  // Host-specific headers are trusted only when that host is in front of the site (they are spoofable elsewhere).
   const cf = process.env.TRUST_CLOUDFLARE === "1" ? h.get("cf-connecting-ip") : null;
-  const ip = (cf ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+  const netlify = process.env.TRUST_NETLIFY === "1" ? h.get("x-nf-client-connection-ip") : null;
+  const ip = (cf ?? netlify ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? "").trim();
   return /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : "unknown";
 }
 
