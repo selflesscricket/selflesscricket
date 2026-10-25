@@ -38,7 +38,8 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const [result, setResult] = useState<Result | null>(null);
+  // Results remember which search they belong to, so old results never show for a new search.
+  const [found, setFound] = useState<{ term: string; result: Result } | null>(null);
   const [loading, setLoading] = useState(false);
   useScrollLock(open);
 
@@ -56,7 +57,7 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) {
-      setResult(null);
+      setFound(null);
       setLoading(false);
       return;
     }
@@ -65,7 +66,7 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
-        if (res.ok) setResult((await res.json()) as Result);
+        if (res.ok) setFound({ term, result: (await res.json()) as Result });
       } catch {
         /* aborted */
       } finally {
@@ -78,7 +79,15 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
     };
   }, [q]);
 
+  // Every time search opens it starts empty, instead of showing the previous search.
+  useEffect(() => {
+    if (open) return;
+    setQ("");
+    setFound(null);
+  }, [open]);
+
   if (!open) return null;
+  const result = found && found.term === q.trim() ? found.result : null;
   const go = (href: string) => {
     onClose();
     router.push(href);
@@ -107,6 +116,15 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
               aria-label="Search"
               enterKeyHint="search"
             />
+            {q && (
+              <button
+                type="button"
+                onClick={() => (setQ(""), setFound(null), inputRef.current?.focus())}
+                className="rounded-full px-2 py-1 text-xs font-semibold text-muted hover:bg-surface hover:text-fg"
+              >
+                Clear
+              </button>
+            )}
             <button type="button" onClick={onClose} className="-mr-1 rounded-full p-2 text-muted hover:bg-surface hover:text-fg" aria-label="Close search">
               <X className="h-5 w-5" />
             </button>
@@ -114,7 +132,7 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
         </div>
 
         <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-4 pt-5 pb-28">
-          {!result && (
+          {!result && q.trim().length < 2 && (
             <div className="space-y-6">
               <div>
                 <p className="mb-3 text-xs font-bold tracking-widest text-subtle uppercase">Quick links</p>
