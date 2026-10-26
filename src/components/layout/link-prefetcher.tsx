@@ -46,11 +46,11 @@ export function LinkPrefetcher() {
           }
         }
       },
-      { rootMargin: "200px" },
+      { rootMargin: "800px" },
     );
     const watch = (root: ParentNode) => root.querySelectorAll<HTMLAnchorElement>("a[href^='/']").forEach((a) => io.observe(a));
     // Wait until the page is idle, so preloading never competes with the page itself.
-    const start = window.setTimeout(() => watch(document), 1200);
+    const start = window.setTimeout(() => watch(document), 500);
     const mo = new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && watch(n))));
     mo.observe(document.body, { childList: true, subtree: true });
 
