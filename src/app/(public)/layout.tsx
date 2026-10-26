@@ -1,6 +1,7 @@
 import { AdsLoader } from "@/components/articles/ad-slot";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { LinkPrefetcher } from "@/components/layout/link-prefetcher";
 import { getSettingsSafe } from "@/features/settings/queries";
 import { jsonLd, organizationLd } from "@/lib/seo";
 
@@ -23,6 +24,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <SiteFooter social={social} content={content} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(org) }} />
       <AdsLoader ads={ads} />
+      <LinkPrefetcher />
     </div>
   );
 }
