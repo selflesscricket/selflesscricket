@@ -1,6 +1,7 @@
 "use client";
 
 import { Flag } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { StatusBadge } from "@/components/admin/ui";
@@ -48,7 +49,8 @@ export function CommentList({ comments, tab }: { comments: ModComment[]; tab: st
 
   if (!comments.length) return <div className="rounded-3xl border-2 border-dashed border-border bg-card py-16 text-center text-muted">Nothing here. You&apos;re all caught up.</div>;
 
-  const bulk = actionsFor(comments[0].status);
+  // "All comments" mixes statuses, so its bulk action is delete; per-comment buttons still follow each status.
+  const bulk: Action[] = tab === "all" ? ["delete"] : actionsFor(comments[0].status);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -93,7 +95,12 @@ export function CommentList({ comments, tab }: { comments: ModComment[]; tab: st
                 )}
                 <p className="mt-2 text-xs text-subtle">
                   {formatDateTime(c.created_at)}
-                  {c.article && <> on <a href={`/posts/${c.article.slug}`} target="_blank" className="text-brand-text hover:underline">{c.article.title}</a></>}
+                  {c.article && (
+                    <>
+                      {" "}on <a href={`/posts/${c.article.slug}`} target="_blank" className="font-semibold text-brand-text hover:underline">{c.article.title}</a>
+                      {" · "}<Link href={`/sc-control/articles/${c.article.id}`} className="hover:text-fg hover:underline">edit post</Link>
+                    </>
+                  )}
                   {c.moderated_at && <> · moderated {formatDateTime(c.moderated_at)}</>}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">

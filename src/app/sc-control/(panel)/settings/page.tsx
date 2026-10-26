@@ -7,6 +7,8 @@ import { integrations } from "@/lib/env";
 import { xToken } from "@/lib/x";
 import { db } from "@/lib/supabase/server";
 import { AdminUsers, Sessions, type AdminRow, type SessionRow } from "./access";
+import { Roles } from "./roles";
+import { isSuperOwner } from "@/lib/auth/super-owner";
 
 export const metadata = { title: "Settings" };
 
@@ -41,6 +43,9 @@ export default async function SettingsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Who can sign in" description={admin.role === "owner" ? "Only these email addresses can receive sign-in codes." : "Only the site owner can change this list."} className="lg:col-span-2">
           <AdminUsers admins={(admins ?? []) as AdminRow[]} canEdit={admin.role === "owner"} selfId={admin.id} />
+        </Panel>
+        <Panel title="Roles: who can do what" description="Your role decides what you can change in this panel." className="lg:col-span-2">
+          <Roles current={isSuperOwner(admin.email) ? "super" : admin.role} />
         </Panel>
         <Panel title="Signed-in devices" description="Sessions last up to 3 days, and end after 24 hours without activity.">
           <Sessions sessions={(sessionsQuery.data ?? []) as unknown as SessionRow[]} currentId={admin.sessionId} selfEmail={admin.email} />
