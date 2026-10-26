@@ -66,6 +66,25 @@ describe("article type on save", async () => {
   });
 });
 
+describe("players typed in the editor", async () => {
+  const { saveArticle } = await import("@/features/articles/service");
+
+  it("are created once (matched by name), linked to the story, and returned to the editor", async () => {
+    fake.db.tables.players = [{ id: "00000000-0000-4000-8000-0000000000a1", name: "Rohit Sharma", slug: "rohit-sharma" }];
+    const r = await saveArticle(admin, {
+      title: "A proper headline",
+      bodyHtml: "<p>Body text here.</p>",
+      intent: "draft",
+      playerIds: [],
+      newPlayerNames: ["rohit  sharma", "Abhishek Sharma"],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(fake.db.tables.players.map((p) => p.slug).sort()).toEqual(["abhishek-sharma", "rohit-sharma"]);
+    expect(r.newPlayers?.map((p) => p.name).sort()).toEqual(["Abhishek Sharma", "Rohit Sharma"]);
+    expect(fake.db.tables.article_players.map((l) => l.player_id).sort()).toEqual(r.newPlayers!.map((p) => p.id).sort());
+  });
+});
+
 describe("feeds keep Cricket and Politics apart", async () => {
   const { listArticles, latestArticles } = await import("@/features/articles/queries");
   const past = new Date(Date.now() - 60_000).toISOString();

@@ -41,6 +41,8 @@ export const articleInputSchema = z.object({
   categoryIds: z.array(uuid).max(10).default([]),
   tagNames: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
   playerIds: z.array(uuid).max(30).default([]),
+  /** Players typed in the editor that aren't in the list yet: created on save, like any other player. */
+  newPlayerNames: z.array(z.string().trim().min(2, "Player names need at least 2 letters.").max(80)).max(10).default([]),
   teamIds: z.array(uuid).max(20).default([]),
   tournamentIds: z.array(uuid).max(10).default([]),
   storyType: z.enum(["news", "match_report", "analysis", "opinion"]).default("news"),

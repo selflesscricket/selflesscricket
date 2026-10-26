@@ -1,5 +1,5 @@
 import "server-only";
-import { refreshAdmin, refreshArticles } from "@/lib/cache";
+import { refreshAdmin, refreshArticles, refreshTaxonomy } from "@/lib/cache";
 import { audit, type Admin } from "@/lib/auth/session";
 import { ARTICLE_TYPE_LABELS, isArticleType, type ArticleType } from "@/lib/article-types";
 import { sanitizeArticleHtml } from "@/lib/sanitize";
@@ -8,7 +8,7 @@ import { countWords, htmlToText, readingMinutes, slugify, truncate } from "@/lib
 import { articleInputSchema, publishProblems, type ArticleInput } from "./schema";
 
 export type SaveResult =
-  | { ok: true; id: string; slug: string; status: string; publishedAt: string | null; updatedAt: string }
+  | { ok: true; id: string; slug: string; status: string; publishedAt: string | null; updatedAt: string; newPlayers?: { id: string; name: string }[] }
   | { ok: false; error: string; problems?: string[] };
 
 async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
@@ -31,6 +31,22 @@ async function tagIds(names: string[]): Promise<string[]> {
     .upsert(unique.map(([slug, name]) => ({ slug, name })), { onConflict: "slug" })
     .select("id");
   return (data ?? []).map((t: { id: string }) => t.id);
+}
+
+/**
+ * Players typed in the editor that aren't in the list yet. Each is matched by its URL slug (so "Rohit Sharma" and
+ * "rohit sharma" are the same person) and created when missing, with a normal /player/ page.
+ */
+async function ensurePlayers(names: string[]): Promise<{ id: string; name: string }[]> {
+  const wanted = [...new Map(names.map((n) => [slugify(n), n.replace(/\s+/g, " ").trim()])).entries()].filter(([slug]) => slug);
+  if (!wanted.length) return [];
+  const slugs = wanted.map(([slug]) => slug);
+  const find = async () => ((await db().from("players").select("id, name, slug").in("slug", slugs)).data ?? []) as { id: string; name: string; slug: string }[];
+  const existing = await find();
+  const missing = wanted.filter(([slug]) => !existing.some((p) => p.slug === slug));
+  // A clash with a player created at the same moment is fine: the unique slug keeps one, and we read it back.
+  if (missing.length) await db().from("players").insert(missing.map(([slug, name]) => ({ slug, name })));
+  return (missing.length ? await find() : existing).map(({ id, name }) => ({ id, name }));
 }
 
 async function replaceLinks(articleId: string, table: string, column: string, ids: string[]) {
@@ -162,9 +178,11 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   }
   const saved = result.data;
 
+  const newPlayers = await ensurePlayers(input.newPlayerNames);
+  const playerIds = [...new Set([...input.playerIds, ...newPlayers.map((p) => p.id)])];
   await Promise.all([
     replaceLinks(saved.id, "article_categories", "category_id", categoryIds),
-    replaceLinks(saved.id, "article_players", "player_id", input.playerIds),
+    replaceLinks(saved.id, "article_players", "player_id", playerIds),
     replaceLinks(saved.id, "article_teams", "team_id", input.teamIds),
     replaceLinks(saved.id, "article_tournaments", "tournament_id", input.tournamentIds),
     tagIds(input.tagNames).then((ids) => replaceLinks(saved.id, "article_tags", "tag_id", ids)),
@@ -182,9 +200,11 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   }
 
   // Drafts aren't public, so a draft-to-draft save only refreshes the panel.
-  if (status !== "draft" || existing?.status !== "draft") refreshArticles(saved.slug, existing?.slug);
+  if (status !== "draft" || existing?.status !== "draft" || newPlayers.length) refreshArticles(saved.slug, existing?.slug);
   else refreshAdmin();
-  return { ok: true, id: saved.id, slug: saved.slug, status: saved.status, publishedAt: saved.published_at, updatedAt: saved.updated_at };
+  // New players also appear in the players lists, pickers and menus.
+  if (input.newPlayerNames.length) refreshTaxonomy();
+  return { ok: true, id: saved.id, slug: saved.slug, status: saved.status, publishedAt: saved.published_at, updatedAt: saved.updated_at, newPlayers };
 }
 
 /** Bulk status change. Returns how many were skipped (publishing follows the same rules as the editor). */

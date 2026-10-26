@@ -71,6 +71,12 @@ export function refreshComments(articleId: string, slug?: string | null) {
   refreshAdmin();
 }
 
+/** Players, teams, tournaments or tags were added: their lists, pickers and menus. */
+export function refreshTaxonomy() {
+  revalidateTag(TAXONOMY_TAG);
+  revalidateTag(CONTENT_TAG);
+}
+
 /** Rare, wide changes (categories/players renamed, an image replaced): every page. */
 export function refreshEverything() {
   revalidateTag(CONTENT_TAG);
