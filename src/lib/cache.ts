@@ -65,7 +65,8 @@ export function refreshSite() {
 
 /** One or more stories changed: their pages plus every list. */
 export function refreshArticles(...slugs: (string | null | undefined)[]) {
-  purgePages();
+  // Also rebuild the saved story's own page straight away.
+  purgePages([...new Set(slugs.filter(Boolean) as string[])].slice(0, 3).map((s) => `/posts/${s}`));
   refreshSite();
   for (const s of new Set(slugs.filter(Boolean) as string[])) revalidateTag(articleTag(s));
 }
