@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { purgePages } from "@/lib/cdn";
 import { z } from "zod";
 
 import { audit, requireAdmin } from "@/lib/auth/session";
@@ -68,5 +69,6 @@ export async function saveSettingAction<K extends SettingsKey>(key: K, value: Se
   // Settings affect every page (theme, footer, SEO), so refresh them all.
   revalidateTag(SETTINGS_TAG);
   revalidatePath("/", "layout");
+  purgePages();
   return { ok: true };
 }

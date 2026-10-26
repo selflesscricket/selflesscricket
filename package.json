@@ -17,6 +17,7 @@
     "images:to-cloudinary": "tsx scripts/move-images-to-cloudinary.mts"
   },
   "dependencies": {
+    "@netlify/functions": "^6.0.3",
     "@supabase/supabase-js": "^2.118.0",
     "@tiptap/extension-image": "^3.32.0",
     "@tiptap/extension-link": "^3.32.0",

@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { purgePages } from "@/lib/cdn";
 
 /**
  * Public reads are cached; the database is far away (~1 s per round trip), so readers should almost never
@@ -58,17 +59,20 @@ export function refreshAdmin() {
 
 /** Story lists changed (homepage layout, a story's position in lists). Also clears the admin views. */
 export function refreshSite() {
+  purgePages();
   revalidateTag(CONTENT_TAG);
 }
 
 /** One or more stories changed: their pages plus every list. */
 export function refreshArticles(...slugs: (string | null | undefined)[]) {
+  purgePages();
   refreshSite();
   for (const s of new Set(slugs.filter(Boolean) as string[])) revalidateTag(articleTag(s));
 }
 
 /** A new or moderated comment: only that story's page. */
 export function refreshComments(articleId: string, slug?: string | null) {
+  purgePages();
   revalidateTag(commentsTag(articleId));
   if (slug) revalidateTag(articleTag(slug));
   refreshAdmin();
@@ -76,12 +80,14 @@ export function refreshComments(articleId: string, slug?: string | null) {
 
 /** Players, teams, tournaments or tags were added: their lists, pickers and menus. */
 export function refreshTaxonomy() {
+  purgePages();
   revalidateTag(TAXONOMY_TAG);
   revalidateTag(CONTENT_TAG);
 }
 
 /** Rare, wide changes (categories/players renamed, an image replaced): every page. */
 export function refreshEverything() {
+  purgePages();
   revalidateTag(CONTENT_TAG);
   revalidateTag(TAXONOMY_TAG);
   revalidateTag(ARTICLES_TAG);

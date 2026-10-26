@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { purgePages } from "@/lib/cdn";
 import { z } from "zod";
 import { audit, requireAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/supabase/server";
@@ -36,6 +37,7 @@ export async function saveRedirectAction(input: z.input<typeof schema>): Promise
   if (error) return { ok: false, error: error.message };
   await audit(admin.id, "redirect.save", "redirect", from);
   revalidatePath(from);
+  purgePages();
   return { ok: true };
 }
 
