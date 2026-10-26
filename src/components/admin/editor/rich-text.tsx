@@ -138,7 +138,11 @@ export function RichText({ initialHtml, onChange, onCover }: { initialHtml: stri
         <InsertButton icon={<ImagePlus />} label="Image" onClick={() => setPicker(true)} disabled={busy} />
         <InsertButton icon={<Clapperboard />} label={video.progress !== null ? `Uploading ${video.progress}%` : "Video"} onClick={() => videoInput.current?.click()} disabled={busy} loading={video.progress !== null} />
         <InsertButton icon={<XLogo />} label={embedding ? "Adding post…" : "X post"} onClick={embedX} disabled={busy} loading={embedding} />
-        <input ref={videoInput} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" className="hidden" onChange={(e) => onVideo(e.target.files?.[0])} />
+        <input ref={videoInput} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" className="hidden" onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // so the same video can be picked again
+          void onVideo(file);
+        }} />
         {video.progress !== null && (
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface" aria-hidden>
             <div className="h-full bg-brand transition-all" style={{ width: `${video.progress}%` }} />

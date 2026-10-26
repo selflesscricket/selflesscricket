@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/field";
 import { Picture } from "@/components/ui/picture";
 import { listMediaAction } from "@/features/media/actions";
 import type { MediaItem } from "@/features/media/service";
-import { cn } from "@/lib/utils";
 import { useUpload } from "./use-upload";
 
 export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: (m: MediaItem) => void }) {
@@ -17,8 +16,12 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: MediaItem[]; pages: number }>({ items: [], pages: 1 });
   const [loading, setLoading] = useState(false);
-  const [selected, setSelected] = useState<MediaItem | null>(null);
   const { upload, progress, error } = useUpload();
+  const busy = progress !== null;
+  const choose = (m: MediaItem) => {
+    onSelect(m);
+    onClose();
+  };
 
   const load = useCallback(async (query: string, p: number) => {
     setLoading(true);
@@ -34,7 +37,6 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
     if (!d) return;
     if (open && !d.open) {
       d.showModal();
-      setSelected(null);
       load(q, page);
     }
     if (!open && d.open) d.close();
@@ -48,12 +50,9 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
   }, [q, page, open, load]);
 
   const onFile = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || busy) return;
     const item = await upload(file);
-    if (item) {
-      onSelect(item);
-      onClose();
-    }
+    if (item) choose(item);
   };
 
   return (
@@ -74,10 +73,21 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
             <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-subtle" />
             <Input value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} placeholder="Search by description…" className="pl-9" />
           </div>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-          <Button onClick={() => fileRef.current?.click()} disabled={progress !== null}>
-            {progress !== null ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            {progress !== null ? `Uploading ${progress}%` : "Upload new"}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // Reset, so picking the same file again (e.g. after an error) still works.
+              e.target.value = "";
+              void onFile(file);
+            }}
+          />
+          <Button onClick={() => fileRef.current?.click()} disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {busy ? (progress ? `Uploading ${progress}%` : "Preparing…") : "Upload new"}
           </Button>
         </div>
         {error && <p className="px-4 pt-3 text-sm text-danger">{error}</p>}
@@ -100,18 +110,18 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {data.items.map((m) => (
                 <li key={m.id}>
+                  {/* One click uses the image. */}
                   <button
                     type="button"
-                    onClick={() => setSelected(m)}
-                    onDoubleClick={() => (onSelect(m), onClose())}
-                    className={cn("relative block w-full overflow-hidden rounded-xl border-2", selected?.id === m.id ? "border-brand" : "border-transparent")}
+                    onClick={() => choose(m)}
+                    disabled={busy}
+                    aria-label={`Use ${m.alt || "this image"}`}
+                    className="group relative block w-full overflow-hidden rounded-xl border-2 border-transparent transition hover:border-brand focus-visible:border-brand"
                   >
                     <Picture media={m} ratio={4 / 3} fit="contain" sizes="200px" className="w-full" />
-                    {selected?.id === m.id && (
-                      <span className="absolute top-1.5 right-1.5 rounded-full bg-brand p-1 text-brand-fg">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
+                    <span className="absolute top-1.5 right-1.5 rounded-full bg-brand p-1 text-brand-fg opacity-0 transition group-hover:opacity-100">
+                      <Check className="h-3 w-3" />
+                    </span>
                     <span className="block truncate px-1 py-1 text-left text-xs text-muted">{m.alt || "No description"}</span>
                   </button>
                 </li>
@@ -124,7 +134,7 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
             <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
             <Button variant="secondary" size="sm" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
           </div>
-          <Button disabled={!selected} onClick={() => selected && (onSelect(selected), onClose())}>Use image</Button>
+          <p className="text-xs text-muted">Click an image to use it.</p>
         </div>
       </div>
     </dialog>

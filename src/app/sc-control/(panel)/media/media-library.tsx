@@ -25,8 +25,8 @@ export function MediaLibrary() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const onFiles = async (files: FileList | null) => {
-    for (const f of Array.from(files ?? [])) await upload(f);
+  const onFiles = async (files: File[]) => {
+    for (const f of files) await upload(f);
     load();
   };
 
@@ -38,10 +38,15 @@ export function MediaLibrary() {
             <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-subtle" />
             <Input value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} placeholder="Search descriptions…" className="pl-9" aria-label="Search media" />
           </div>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => onFiles(e.target.files)} />
+          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            // Reset, so choosing the same file again still works.
+            e.target.value = "";
+            void onFiles(files);
+          }} />
           <Button onClick={() => fileRef.current?.click()} disabled={progress !== null}>
             {progress !== null ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            {progress !== null ? `Uploading ${progress}%` : "Upload images"}
+            {progress !== null ? (progress ? `Uploading ${progress}%` : "Preparing…") : "Upload images"}
           </Button>
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}

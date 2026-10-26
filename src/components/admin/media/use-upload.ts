@@ -11,6 +11,19 @@ export function useUpload() {
 
   const upload = async (file: File, alt = ""): Promise<MediaItem | null> => {
     setError(null);
+    // Busy from the first moment (getting the upload permission takes a second), so a second click can't start another.
+    setProgress(0);
+    try {
+      return await uploadImage(file, alt);
+    } catch {
+      setError("Upload failed. Check your connection and try again.");
+      return null;
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const uploadImage = async (file: File, alt: string): Promise<MediaItem | null> => {
     const sig = await uploadSignatureAction();
     if (!sig.ok && sig.useStorage) {
       // No Cloudinary yet: upload through the server into the Supabase Storage bucket.
@@ -99,6 +112,18 @@ export function useVideoUpload() {
 
   const upload = async (file: File): Promise<{ src: string; poster: string } | null> => {
     setError(null);
+    setProgress(0); // busy straight away, while the upload permission is fetched
+    try {
+      return await uploadVideo(file);
+    } catch {
+      setError("Upload failed. Check your connection and try again.");
+      return null;
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const uploadVideo = async (file: File): Promise<{ src: string; poster: string } | null> => {
     const sig = await videoUploadSignatureAction();
     if (!sig.ok) {
       setError(sig.error);
