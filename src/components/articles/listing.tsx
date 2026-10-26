@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { FilterBar } from "@/components/filters/filter-bar";
+import { FilterBar, type FilterKey } from "@/components/filters/filter-bar";
 import { filtersToQuery, hasActiveFilters, type ArticleFilters } from "@/features/articles/filters";
 import { facetCounts, listArticles, type Scope } from "@/features/articles/queries";
 import type { Settings } from "@/features/settings/queries";
@@ -14,6 +14,7 @@ export async function ArticleListing({
   basePath,
   ads,
   showFilters = true,
+  hideFilters,
   empty = "No stories here yet.",
 }: {
   scope: Scope;
@@ -21,6 +22,7 @@ export async function ArticleListing({
   basePath: string;
   ads?: Settings["ads"];
   showFilters?: boolean;
+  hideFilters?: FilterKey[];
   empty?: ReactNode;
 }) {
   const [page, counts] = await Promise.all([listArticles(scope, filters, 12), showFilters ? facetCounts(scope, filters) : Promise.resolve(undefined)]);
@@ -30,7 +32,7 @@ export async function ArticleListing({
     <>
       {showFilters && (
         <Suspense fallback={<div className="mb-6 h-10" />}>
-          <FilterBar counts={counts} />
+          <FilterBar counts={counts} hide={hideFilters} />
         </Suspense>
       )}
       {page.total > 0 && (

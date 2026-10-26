@@ -1,4 +1,5 @@
 import "server-only";
+import type { ArticleType } from "@/lib/article-types";
 import { saveArticle } from "@/features/articles/service";
 import { importRemoteImage } from "@/features/media/service";
 import { getSettings } from "@/features/settings/queries";
@@ -199,7 +200,7 @@ export type ImportOutcome = { id: string; status: "imported" | "skipped" | "fail
 export async function importPosts(
   admin: Admin,
   postIds: string[],
-  opts: { categoryId?: string | null; publish: boolean; mode: "article" | "embed" },
+  opts: { articleType?: ArticleType; categoryId?: string | null; publish: boolean; mode: "article" | "embed" },
 ): Promise<ImportOutcome[]> {
   const { xImport } = await getSettings();
   const embedOnly = !xImport.storePosts;
@@ -225,6 +226,8 @@ export async function importPosts(
       const result = await saveArticle(admin, {
         title: headlineFrom(post.text),
         bodyHtml: body,
+        // Checked against the category in saveArticle: a mismatch fails the import instead of saving it.
+        articleType: opts.articleType,
         primaryCategoryId: opts.categoryId ?? null,
         heroMediaId: hero?.id ?? null,
         sourceUrl: post.url,

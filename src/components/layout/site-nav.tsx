@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Compass, Flame, Home, Info, LayoutGrid, Mail, Menu, Search, Star, Trophy, User, Users, X } from "lucide-react";
+import { ChevronDown, Compass, Flame, Home, Info, Landmark, LayoutGrid, Mail, Menu, Search, Star, Trophy, User, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,12 +21,15 @@ function iconFor(href: string) {
   if (href.startsWith("/tournament")) return Trophy;
   if (href.startsWith("/best")) return Star;
   if (href.startsWith("/about")) return Info;
+  if (href.startsWith("/politics")) return Landmark;
   if (href.startsWith("/contact")) return Mail;
   if (href.includes("trending")) return Flame;
   return Compass;
 }
 
-export function SiteNav({ categories, socials, browse, headerLinks }: { categories: NavLink[]; socials: Social[]; browse: NavLink[]; headerLinks: NavLink[] }) {
+export function SiteNav({ categories, socials, browse: browseLinks, headerLinks }: { categories: NavLink[]; socials: Social[]; browse: NavLink[]; headerLinks: NavLink[] }) {
+  // Politics is always first under Browse; its page lists the Politics categories and stories.
+  const browse = [{ href: "/politics", label: "Politics" }, ...browseLinks.filter((b) => b.href !== "/politics")];
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState(false);

@@ -1,3 +1,4 @@
+import type { ArticleType } from "@/lib/article-types";
 export type ArticleStatus = "draft" | "scheduled" | "published" | "archived";
 export type StoryType = "news" | "match_report" | "analysis" | "opinion";
 export type CricketFormat = "test" | "odi" | "t20";
@@ -35,6 +36,8 @@ export type ArticleCard = {
   published_at: string;
   reading_minutes: number;
   story_type: StoryType;
+  /** Cricket or Politics. */
+  article_type?: ArticleType;
   cricket_format: CricketFormat | null;
   like_count: number;
   comment_count: number;

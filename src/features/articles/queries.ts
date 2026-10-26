@@ -3,11 +3,12 @@ import { cache } from "react";
 import { ARTICLES_TAG, articleTag, cached, cachedBy, cachedTimed } from "@/lib/cache";
 import { db } from "@/lib/supabase/server";
 import type { ArticleCard, ArticleFull, CategoryRef, EntityRef, MediaRef, Paged } from "@/types/content";
+import type { ArticleType } from "@/lib/article-types";
 import { PERIODS, READ_TIMES, type ArticleFilters } from "./filters";
 
 /** Public reads only ever see live articles: published/scheduled with a publish time in the past. */
 export const CARD_SELECT =
-  "id, title, slug, summary, published_at, reading_minutes, story_type, cricket_format, like_count, comment_count, total_views," +
+  "id, title, slug, summary, published_at, reading_minutes, story_type, cricket_format, article_type, like_count, comment_count, total_views," +
   " hero:media!articles_hero_media_id_fkey(id, url, alt, width, height, provider)," +
   " category:categories!articles_primary_category_id_fkey(name, slug)";
 
@@ -24,8 +25,14 @@ function liveSelect(select: string, options?: { count?: "exact" }) {
 
 const asCards = (rows: unknown): ArticleCard[] => (rows ?? []) as ArticleCard[];
 
+/** Which stories a feed shows: general feeds are Cricket only, the Politics section is Politics only. */
+export type Feed = ArticleType | "any";
+const ofType = <Q extends { eq: (column: string, value: string) => Q }>(q: Q, feed: Feed): Q => (feed === "any" ? q : q.eq("article_type", feed));
+
 export type Scope =
-  | { kind: "all" }
+  | { kind: "all" } // Cricket stories (the main site feeds)
+  | { kind: "politics" } // Politics stories
+  | { kind: "mixed" } // both: shared feeds (Latest, Trending) and search
   | { kind: "category"; id: string }
   | { kind: "player"; id: string }
   | { kind: "team"; id: string }
@@ -41,6 +48,13 @@ const SCOPE_JOIN: Record<string, { table: string; column: string }> = {
   tag: { table: "article_tags", column: "tag_id" },
 };
 
+/** "all" means Cricket, "politics" Politics, "mixed" both; category, player, tag… pages show whatever is linked to them. */
+function scopeFeed(scope: Scope): Feed {
+  if (scope.kind === "all") return "cricket";
+  if (scope.kind === "politics") return "politics";
+  return "any";
+}
+
 /** Paginated, filterable listing used by the homepage "load more", categories, entities and search. */
 async function listArticlesUncached(
   scope: Scope,
@@ -52,6 +66,7 @@ async function listArticlesUncached(
   const select = join ? `${CARD_SELECT}, ${join.table}!inner(${join.column})` : CARD_SELECT;
 
   let q = liveSelect(select, { count: "exact" });
+  q = ofType(q, scopeFeed(scope));
   if (join && "id" in scope) q = q.eq(`${join.table}.${join.column}`, scope.id);
   if (scope.kind === "year") {
     q = q.gte("published_at", `${scope.year}-01-01T00:00:00+05:30`).lt("published_at", `${scope.year + 1}-01-01T00:00:00+05:30`);
@@ -95,32 +110,33 @@ export async function quickSearchArticles(term: string, limit = 8): Promise<Arti
   return asCards(data);
 }
 
-async function latestArticlesUncached(limit: number, excludeIds: string[] = []): Promise<ArticleCard[]> {
-  let q = liveSelect(CARD_SELECT).order("published_at", { ascending: false });
+async function latestArticlesUncached(limit: number, excludeIds: string[] = [], feed: Feed = "cricket"): Promise<ArticleCard[]> {
+  let q = ofType(liveSelect(CARD_SELECT), feed).order("published_at", { ascending: false });
   if (excludeIds.length) q = q.not("id", "in", `(${excludeIds.join(",")})`);
   const { data } = await q.limit(limit);
   return asCards(data);
 }
 
-async function trendingArticlesUncached(limit: number): Promise<ArticleCard[]> {
+async function trendingArticlesUncached(limit: number, feed: Feed = "cricket"): Promise<ArticleCard[]> {
   await refreshTrendingScores().catch(() => 0);
-  const { data } = await liveSelect(CARD_SELECT)
+  const { data } = await ofType(liveSelect(CARD_SELECT), feed)
     .gt("trending_score", 0)
     .order("trending_score", { ascending: false })
     .limit(limit);
   const items = asCards(data);
   // With no recent engagement yet, fall back to the newest stories rather than an empty block.
-  return items.length ? items : latestArticles(limit);
+  return items.length ? items : latestArticles(limit, [], feed);
 }
 
 /** Most read in the last `days` days from view events; falls back to all-time totals. */
-async function mostReadUncached(days: number, limit: number): Promise<ArticleCard[]> {
+async function mostReadUncached(days: number, limit: number, feed: Feed = "cricket"): Promise<ArticleCard[]> {
   const { data: rows } = await db().rpc("most_read", { p_days: days, p_limit: limit });
   const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id);
   if (ids.length >= Math.min(3, limit)) {
-    const { data } = await liveSelect(CARD_SELECT).in("id", ids);
+    const { data } = await ofType(liveSelect(CARD_SELECT), feed).in("id", ids);
     const byId = new Map(asCards(data).map((a) => [a.id, a]));
-    return ids.map((id) => byId.get(id)).filter((a): a is ArticleCard => Boolean(a));
+    const items = ids.map((id) => byId.get(id)).filter((a): a is ArticleCard => Boolean(a));
+    if (items.length >= Math.min(3, limit)) return items;
   }
   return bestStories(limit);
 }
@@ -128,7 +144,7 @@ async function mostReadUncached(days: number, limit: number): Promise<ArticleCar
 /** All-time most viewed (including views carried over from the old CMS). */
 async function bestStoriesUncached(limit: number, page = 1): Promise<ArticleCard[]> {
   const from = (page - 1) * limit;
-  const { data } = await liveSelect(CARD_SELECT)
+  const { data } = await ofType(liveSelect(CARD_SELECT), "cricket")
     .gt("total_views", 0)
     .order("total_views", { ascending: false })
     .range(from, from + limit - 1);
@@ -140,7 +156,7 @@ async function onThisDayUncached(limit: number): Promise<ArticleCard[]> {
   const { data: rows } = await db().rpc("on_this_day", { p_month: now.getMonth() + 1, p_day: now.getDate(), p_limit: limit });
   const ids = ((rows ?? []) as { id: string }[]).map((r) => r.id);
   if (!ids.length) return [];
-  const { data } = await db().from("articles").select(CARD_SELECT).in("id", ids).order("published_at", { ascending: false });
+  const { data } = await db().from("articles").select(CARD_SELECT).in("id", ids).eq("article_type", "cricket").order("published_at", { ascending: false });
   return asCards(data);
 }
 
@@ -160,7 +176,7 @@ export type FacetCounts = Record<"type" | "format" | "period" | "read", Record<s
 async function facetCountsUncached(scope: Scope, filters: Partial<ArticleFilters>): Promise<FacetCounts> {
   const join = scope.kind in SCOPE_JOIN ? SCOPE_JOIN[scope.kind] : null;
   const select = `id, story_type, cricket_format, published_at, reading_minutes${join ? `, ${join.table}!inner(${join.column})` : ""}`;
-  let q = liveSelect(select);
+  let q = ofType(liveSelect(select), scopeFeed(scope));
   if (join && "id" in scope) q = q.eq(`${join.table}.${join.column}`, scope.id);
   if (scope.kind === "year") q = q.gte("published_at", `${scope.year}-01-01T00:00:00+05:30`).lt("published_at", `${scope.year + 1}-01-01T00:00:00+05:30`);
   if (filters.q) q = q.textSearch("search", filters.q, { type: "websearch", config: "english" });
@@ -286,7 +302,11 @@ export async function relatedArticles(article: ArticleFull, limit = 4): Promise<
     ...article.categories.slice(0, 1).flatMap((c) => (c.id ? [{ kind: "category" as const, id: c.id }] : [])),
   ];
   // All candidates are fetched at once (each is cached), then merged in priority order.
-  const [lists, latest] = await Promise.all([Promise.all(scopes.map((scope) => listArticlesTimed(scope, {}, limit + 1))), latestTimed(limit + 1)]);
+  // Politics stories fall back to the latest Politics stories, Cricket stories to the latest Cricket ones.
+  const [lists, latest] = await Promise.all([
+    Promise.all(scopes.map((scope) => listArticlesTimed(scope, {}, limit + 1))),
+    latestTimed(limit + 1, [], article.article_type ?? "cricket"),
+  ]);
   for (const l of lists) add(l.items);
   add(latest);
   return out;

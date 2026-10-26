@@ -3,10 +3,11 @@
 import { after } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
+
 import { audit, requireAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/supabase/server";
 import { normalizeHex } from "@/lib/theme";
-import { safeUrl } from "@/lib/utils";
+import { safeImageSrc, safeUrl } from "@/lib/utils";
 import { SETTINGS_TAG, settingsSchemas, type Settings, type SettingsKey } from "./queries";
 
 /** Extra checks beyond the shape: URLs must be http(s), colors must be valid hex, etc. */
@@ -21,6 +22,11 @@ function validate<K extends SettingsKey>(key: K, value: Settings[K]): string | n
       if (v[k] && !safeUrl(v[k])) return `The ${k} link must be a full URL starting with https://`;
     }
     if (v.email && !z.string().email().safeParse(v.email).success) return "Enter a valid contact email.";
+    if (v.legalEmail && !z.string().email().safeParse(v.legalEmail).success) return "Enter a valid legal email.";
+  }
+  if (key === "content") {
+    const v = value as Settings["content"];
+    if (v.tickerImage && !safeImageSrc(v.tickerImage)) return "The ticker photo must be an image from the media library.";
   }
   if (key === "ads") {
     const v = value as Settings["ads"];

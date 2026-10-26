@@ -15,6 +15,7 @@ export default async function LinksPage() {
           initial={social}
           fields={[
             { name: "email", label: "Public contact email", type: "email" },
+            { name: "legalEmail", label: "Legal queries email", type: "email" },
             { name: "x", label: "X (Twitter)", type: "url", placeholder: "https://x.com/…" },
             { name: "instagram", label: "Instagram", type: "url" },
             { name: "threads", label: "Threads", type: "url" },

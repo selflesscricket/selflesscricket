@@ -1,6 +1,7 @@
 import { EntityManager } from "@/components/admin/entity-manager";
 import { AdminHeader } from "@/components/admin/ui";
 import { db } from "@/lib/supabase/server";
+import { ARTICLE_TYPE_LABELS, ARTICLE_TYPES } from "@/lib/article-types";
 
 export const metadata = { title: "Categories" };
 
@@ -23,6 +24,13 @@ export default async function CategoriesAdminPage() {
         counts={counts}
         items={rows}
         fields={[
+          {
+            name: "article_type",
+            label: "Section",
+            type: "select",
+            hint: "Cricket categories appear in the Categories menu; Politics categories on the Politics page.",
+            options: ARTICLE_TYPES.map((t) => ({ value: t, label: ARTICLE_TYPE_LABELS[t] })),
+          },
           { name: "description", label: "Description", type: "textarea", hint: "Shown at the top of the category page." },
           { name: "seo_title", label: "Search title (optional)", type: "text" },
           { name: "seo_description", label: "Search description (optional)", type: "textarea" },

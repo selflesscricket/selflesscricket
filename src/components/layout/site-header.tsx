@@ -1,10 +1,11 @@
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";
-import { activeCategories } from "@/features/taxonomy/queries";
+import { activeCategories, categoriesOfType } from "@/features/taxonomy/queries";
 import { SiteNav } from "./site-nav";
 
 export async function SiteHeader({ social, navigation }: { social: Settings["social"]; navigation: Settings["navigation"] }) {
-  const categories = await activeCategories().catch(() => []);
+  // The Categories menu lists Cricket categories; Politics has its own link.
+  const categories = categoriesOfType(await activeCategories().catch(() => []), "cricket");
   return (
     <SiteNav
       categories={categories.map((c) => ({ href: `/category/${c.slug}`, label: c.name }))}

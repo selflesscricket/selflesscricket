@@ -2,7 +2,7 @@ import { AdsLoader } from "@/components/articles/ad-slot";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getSettingsSafe } from "@/features/settings/queries";
-import { activeCategories } from "@/features/taxonomy/queries";
+import { activeCategories, categoriesOfType } from "@/features/taxonomy/queries";
 import { jsonLd, organizationLd } from "@/lib/seo";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +15,9 @@ export default async function PublicLayout({ children }: { children: React.React
       </a>
       <SiteHeader social={social} navigation={navigation} />
       <main id="main">{children}</main>
-      <SiteFooter social={social} content={content} navigation={navigation} categories={categories.map((c) => ({ href: `/category/${c.slug}`, label: c.name }))} />
+      <SiteFooter social={social} content={content} navigation={navigation} categories={categoriesOfType(categories, "cricket").map((c) => ({ href: `/category/${c.slug}`, label: c.name }))}
+        politics={categoriesOfType(categories, "politics").map((c) => ({ href: `/category/${c.slug}`, label: c.name }))}
+      />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(org) }} />
       <AdsLoader ads={ads} />
     </div>

@@ -27,14 +27,15 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const [category, settings] = await Promise.all([categoryBySlug(slug), getSettings()]);
   if (!category) notFound();
   const filters = parseFilters(await searchParams);
+  const politics = category.article_type === "politics";
   return (
     <>
-      <PageHeader eyebrow="Category" title={category.name} description={category.description} />
+      <PageHeader eyebrow={politics ? "Politics" : "Category"} title={category.name} description={category.description} />
       <Container className="py-8 sm:py-12">
-      <ArticleListing scope={{ kind: "category", id: category.id }} filters={filters} basePath={`/category/${category.slug}`} ads={settings.ads} />
+      <ArticleListing scope={{ kind: "category", id: category.id }} filters={filters} basePath={`/category/${category.slug}`} ads={settings.ads} hideFilters={politics ? ["format"] : undefined} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd([{ name: "Home", path: "/" }, { name: "Categories", path: "/blog" }, { name: category.name, path: `/category/${category.slug}` }])) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd([{ name: "Home", path: "/" }, politics ? { name: "Politics", path: "/politics" } : { name: "Categories", path: "/blog" }, { name: category.name, path: `/category/${category.slug}` }])) }}
       />
     </Container>
     </>

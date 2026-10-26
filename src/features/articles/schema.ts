@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ARTICLE_TYPES } from "@/lib/article-types";
 
 const uuid = z.string().uuid();
 const optionalText = (max: number) =>
@@ -34,6 +35,8 @@ export const articleInputSchema = z.object({
     .refine((v) => v === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v), "Use lowercase letters, numbers and hyphens only."),
   bodyHtml: z.string().max(500_000),
   bodyJson: z.unknown().optional(),
+  /** Cricket or Politics. Optional: when left out, it follows the chosen category (or the article's current type). */
+  articleType: z.enum(ARTICLE_TYPES).optional(),
   primaryCategoryId: uuid.optional().nullable(),
   categoryIds: z.array(uuid).max(10).default([]),
   tagNames: z.array(z.string().trim().min(1).max(40)).max(20).default([]),

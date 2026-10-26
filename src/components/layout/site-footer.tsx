@@ -1,4 +1,4 @@
-import { ArrowUp, Mail } from "lucide-react";
+import { ArrowUp, Mail, Scale } from "lucide-react";
 import Link from "next/link";
 import { Wordmark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
@@ -8,7 +8,7 @@ import { CricketPattern } from "./cricket-pattern";
 type L = { href: string; label: string };
 
 /** Always-dark footer, links grouped by purpose. */
-export function SiteFooter({ social, categories, content, navigation }: { social: Settings["social"]; categories: L[]; content: Settings["content"]; navigation: Settings["navigation"] }) {
+export function SiteFooter({ social, categories, politics = [], content, navigation }: { social: Settings["social"]; categories: L[]; politics?: L[]; content: Settings["content"]; navigation: Settings["navigation"] }) {
   const socials = socialLinks(social);
   return (
     <footer className="relative mt-24 overflow-hidden bg-ink text-white">
@@ -32,11 +32,17 @@ export function SiteFooter({ social, categories, content, navigation }: { social
                 <Mail className="h-4 w-4" /> {social.email}
               </a>
             )}
+            {social.legalEmail && (
+              <a href={`mailto:${social.legalEmail}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white">
+                <Scale className="h-4 w-4" /> <span><span className="text-white/50">Legal:</span> {social.legalEmail}</span>
+              </a>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
             {/* Link groups come from Admin → Website → Menus & links; categories are listed automatically. */}
             {navigation.footer.slice(0, 1).map((g) => <Col key={g.title} title={g.title} links={g.links.map((l) => ({ href: l.href, label: l.label }))} />)}
-            <Col title="Categories" links={categories} />
+            <Col title="Cricket" links={categories} />
+            <Col title="Politics" links={politics.length ? [...politics, { href: "/politics", label: "All Politics" }] : []} />
             {navigation.footer.slice(1).map((g) => <Col key={g.title} title={g.title} links={g.links.map((l) => ({ href: l.href, label: l.label }))} />)}
           </div>
         </div>

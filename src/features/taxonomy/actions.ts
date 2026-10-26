@@ -2,6 +2,7 @@
 
 import { refreshEverything } from "@/lib/cache";
 import { z } from "zod";
+import { ARTICLE_TYPES } from "@/lib/article-types";
 import { audit, requireAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
@@ -23,7 +24,7 @@ const uuidOrNull = z
 const base = { id: z.string().uuid().optional(), name: z.string().trim().min(1, "Enter a name.").max(80), slug: z.string().trim().max(80).optional().default("") };
 
 const SCHEMAS = {
-  categories: z.object({ ...base, description: text(400), seo_title: text(70), seo_description: text(170), sort_order: z.number().int().min(0).max(9999).optional(), active: z.boolean().default(true) }),
+  categories: z.object({ ...base, article_type: z.enum(ARTICLE_TYPES).default("cricket"), description: text(400), seo_title: text(70), seo_description: text(170), sort_order: z.number().int().min(0).max(9999).optional(), active: z.boolean().default(true) }),
   tags: z.object(base),
   players: z.object({ ...base, role: text(60), batting_style: text(60), bowling_style: text(60), bio: text(2000), photo_id: uuidOrNull, team_id: uuidOrNull }),
   teams: z.object({ ...base, short_name: text(10), kind: z.enum(["international", "franchise", "domestic"]), description: text(2000), logo_id: uuidOrNull }),
@@ -43,7 +44,13 @@ export async function saveEntityAction(kind: EntityKind, input: Record<string, u
   row.slug = slugify(String(row.slug || row.name));
   if (!row.slug) return { ok: false, error: "The name needs at least one letter or number." };
 
-  const { data: old } = id ? await db().from(kind).select("slug").eq("id", id).maybeSingle() : { data: null };
+  const { data: old } = id ? await db().from(kind).select(kind === "categories" ? "slug, article_type" : "slug").eq("id", id).maybeSingle() : { data: null };
+  // A category with articles can't switch between Cricket and Politics: its stories would end up in the wrong section.
+  const oldType = (old as { article_type?: string } | null)?.article_type;
+  if (kind === "categories" && id && oldType && oldType !== row.article_type) {
+    const { count } = await db().from("article_categories").select("article_id", { count: "exact", head: true }).eq("category_id", id);
+    if (count) return { ok: false, error: `${count} article${count === 1 ? " is" : "s are"} in this category, so its type can't change. Move them to another category first.` };
+  }
   const result = id ? await db().from(kind).update(row).eq("id", id).select("id").single() : await db().from(kind).insert(row).select("id").single();
   if (result.error) {
     return { ok: false, error: result.error.code === "23505" ? "Another entry already uses this name or URL." : result.error.message };
@@ -55,8 +62,9 @@ export async function saveEntityAction(kind: EntityKind, input: Record<string, u
     if (team_ids.length) await db().from("tournament_teams").insert(team_ids.map((t) => ({ tournament_id: savedId, team_id: t })));
   }
   // Renamed URLs keep working.
-  if (old?.slug && old.slug !== row.slug) {
-    await db().from("redirects").upsert({ from_path: `${PUBLIC_PATH[kind]}${old.slug}`, to_path: `${PUBLIC_PATH[kind]}${row.slug}`, status_code: 301 }, { onConflict: "from_path" });
+  const oldSlug = (old as { slug?: string } | null)?.slug;
+  if (oldSlug && oldSlug !== row.slug) {
+    await db().from("redirects").upsert({ from_path: `${PUBLIC_PATH[kind]}${oldSlug}`, to_path: `${PUBLIC_PATH[kind]}${row.slug}`, status_code: 301 }, { onConflict: "from_path" });
   }
   await audit(admin.id, `${kind}.save`, kind, savedId, { name: row.name });
   refreshEverything();

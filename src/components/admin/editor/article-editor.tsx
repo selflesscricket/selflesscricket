@@ -10,6 +10,7 @@ import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { duplicateArticleAction, saveArticleAction } from "@/features/articles/actions";
 import type { EditorArticle, EditorOptions } from "@/features/articles/admin-queries";
 import type { ArticleInput, ArticleIntent } from "@/features/articles/schema";
+import { ARTICLE_TYPE_LABELS, ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
 import { cn, countWords, formatDateTime, htmlToText, readingMinutes, relativeTime, slugify } from "@/lib/utils";
 import { FORMATS, STORY_TYPES } from "@/types/content";
 import { MultiSelect } from "./multi-select";
@@ -23,6 +24,7 @@ type Form = {
   slug: string;
   bodyHtml: string;
   bodyJson: unknown;
+  articleType: ArticleType;
   primaryCategoryId: string;
   categoryIds: string[];
   tagNames: string[];
@@ -50,6 +52,8 @@ function initialForm(a: EditorArticle | null): Form {
     slug: a?.slug ?? "",
     bodyHtml: a?.body_html ?? "",
     bodyJson: a?.body_json ?? null,
+    // Existing stories are Cricket unless saved as Politics.
+    articleType: a?.article_type ?? "cricket",
     primaryCategoryId: a?.primary_category_id ?? "",
     // Extra categories from the old site are preserved, though the editor only asks for one.
     categoryIds: (a?.categoryIds ?? []).filter((id) => id !== a?.primary_category_id),
@@ -144,6 +148,20 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
     setDirty(true);
   };
 
+  // Switching Cricket ↔ Politics keeps everything else, but drops categories that belong to the other type.
+  const typeOf = (id: string) => options.categories.find((c) => c.id === id)?.article_type ?? "cricket";
+  const changeType = (t: ArticleType) => {
+    if (t === form.articleType) return;
+    setForm((f) => ({
+      ...f,
+      articleType: t,
+      primaryCategoryId: f.primaryCategoryId && typeOf(f.primaryCategoryId) === t ? f.primaryCategoryId : "",
+      categoryIds: f.categoryIds.filter((id) => typeOf(id) === t),
+    }));
+    setDirty(true);
+  };
+  const typeCategories = options.categories.filter((c) => c.article_type === form.articleType);
+
   const words = countWords(htmlToText(form.bodyHtml));
   const isLive = (status === "published" || status === "scheduled") && !!publishedAt && new Date(publishedAt) <= new Date();
   const isScheduled = status === "scheduled" && !isLive;
@@ -166,6 +184,7 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           slug: form.slug,
           bodyHtml: form.bodyHtml,
           bodyJson: form.bodyJson,
+          articleType: form.articleType,
           primaryCategoryId: form.primaryCategoryId || null,
           categoryIds: form.categoryIds,
           tagNames: form.tagNames,
@@ -346,9 +365,24 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           </div>
         </Section>
 
-        <Section step={2} title="Category" hint="Required to publish" refEl={categoryRef} error={categoryError}>
+        <Section step={2} title="Type & category" hint="Required to publish" refEl={categoryRef} error={categoryError}>
+          <div className="inline-flex rounded-full bg-surface p-1" role="radiogroup" aria-label="Article type">
+            {ARTICLE_TYPES.map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={form.articleType === t}
+                onClick={() => changeType(t)}
+                className={cn("h-9 rounded-full px-5 text-sm font-bold transition", form.articleType === t ? "bg-fg text-bg shadow" : "text-muted hover:text-fg")}
+              >
+                {ARTICLE_TYPE_LABELS[t]}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Category">
-            {options.categories.map((c) => (
+            {typeCategories.length === 0 && <p className="text-sm text-muted">No {ARTICLE_TYPE_LABELS[form.articleType]} categories yet. Add them in Website → Categories.</p>}
+            {typeCategories.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -377,13 +411,20 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           <Field label="Type of story">
             <Chips value={form.storyType ?? "news"} options={STORY_TYPES} onChange={(v) => set("storyType", v as Form["storyType"])} />
           </Field>
-          <Field label="Cricket format">
-            <Chips value={form.cricketFormat} options={[{ value: "", label: "Not specific" }, ...FORMATS]} onChange={(v) => set("cricketFormat", v as Form["cricketFormat"])} />
-          </Field>
+          {/* Cricket-only details are hidden for Politics stories (anything already linked is kept). */}
+          {form.articleType === "cricket" && (
+            <Field label="Cricket format">
+              <Chips value={form.cricketFormat} options={[{ value: "", label: "Not specific" }, ...FORMATS]} onChange={(v) => set("cricketFormat", v as Form["cricketFormat"])} />
+            </Field>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Players"><MultiSelect options={options.players} value={form.playerIds} onChange={(v) => set("playerIds", v)} placeholder="Search players" /></Field>
-            <Field label="Teams"><MultiSelect options={options.teams} value={form.teamIds} onChange={(v) => set("teamIds", v)} placeholder="Search teams" /></Field>
-            <Field label="Tournaments"><MultiSelect options={options.tournaments} value={form.tournamentIds} onChange={(v) => set("tournamentIds", v)} placeholder="Search tournaments" /></Field>
+            {form.articleType === "cricket" && (
+              <>
+                <Field label="Players"><MultiSelect options={options.players} value={form.playerIds} onChange={(v) => set("playerIds", v)} placeholder="Search players" /></Field>
+                <Field label="Teams"><MultiSelect options={options.teams} value={form.teamIds} onChange={(v) => set("teamIds", v)} placeholder="Search teams" /></Field>
+                <Field label="Tournaments"><MultiSelect options={options.tournaments} value={form.tournamentIds} onChange={(v) => set("tournamentIds", v)} placeholder="Search tournaments" /></Field>
+              </>
+            )}
             <Field label="Tags" hint="Press Enter to add a new tag.">
               <MultiSelect creatable options={options.tags.map((t) => ({ id: t, name: t }))} value={form.tagNames} onChange={(v) => set("tagNames", v)} placeholder="Add tags" />
             </Field>

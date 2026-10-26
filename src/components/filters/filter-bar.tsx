@@ -10,7 +10,8 @@ import type { FacetCounts } from "@/features/articles/queries";
 import { cn } from "@/lib/utils";
 import { FORMATS, STORY_TYPES } from "@/types/content";
 
-type Key = "type" | "format" | "period" | "read";
+export type FilterKey = "type" | "format" | "period" | "read";
+type Key = FilterKey;
 const GROUPS: { key: Key; label: string; options: readonly { value: string; label: string }[] }[] = [
   { key: "type", label: "Story type", options: STORY_TYPES },
   { key: "format", label: "Cricket format", options: FORMATS },
@@ -22,7 +23,9 @@ const GROUPS: { key: Key; label: string; options: readonly { value: string; labe
  * URL-driven filters: every choice is a shareable URL and the server does the filtering.
  * Sort is one swipeable chip row; the rest live in a sheet so the page stays clean.
  */
-export function FilterBar({ counts }: { counts?: FacetCounts }) {
+/** `hide` drops filter groups that don't apply (e.g. "Cricket format" on the Politics page). */
+export function FilterBar({ counts, hide = [] }: { counts?: FacetCounts; hide?: Key[] }) {
+  const groups = GROUPS.filter((g) => !hide.includes(g.key));
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -47,7 +50,7 @@ export function FilterBar({ counts }: { counts?: FacetCounts }) {
   };
 
   const sort = params.get("sort") ?? "latest";
-  const active = GROUPS.flatMap((g) => {
+  const active = groups.flatMap((g) => {
     const v = params.get(g.key);
     const o = g.options.find((x) => x.value === v);
     return o ? [{ key: g.key, label: o.label }] : [];
@@ -106,7 +109,7 @@ export function FilterBar({ counts }: { counts?: FacetCounts }) {
                 </button>
               </div>
               <div className="space-y-6">
-                {GROUPS.map((g) => {
+                {groups.map((g) => {
                   const current = params.get(g.key);
                   return (
                     <fieldset key={g.key}>

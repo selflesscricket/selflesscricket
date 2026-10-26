@@ -76,6 +76,7 @@ export function ArticleTable({ rows }: { rows: AdminArticleRow[] }) {
                 <Link href={`/sc-control/articles/${r.id}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand-text">{r.title}</Link>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <StatusBadge status={r.status} publishedAt={r.published_at} />
+                  {r.article_type === "politics" && <span className="rounded-full bg-brand/12 px-2 py-0.5 font-bold text-brand-text">Politics</span>}
                   {r.category ? <span>{r.category.name}</span> : <span className="font-semibold text-warning">No category</span>}
                   <span>
                     {!r.published_at

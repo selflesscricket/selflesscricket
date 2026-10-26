@@ -7,7 +7,7 @@ export const revalidate = 600;
 const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!);
 
 export async function GET() {
-  const [items, { seo }] = await Promise.all([latestArticles(30), getSettings()]);
+  const [items, { seo }] = await Promise.all([latestArticles(30, [], "any"), getSettings()]);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>${esc(seo.siteTitle)}</title><link>${siteUrl()}</link><description>${esc(seo.description)}</description><language>en-in</language>

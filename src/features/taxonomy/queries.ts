@@ -1,4 +1,5 @@
 import "server-only";
+import type { ArticleType } from "@/lib/article-types";
 import { cache } from "react";
 import { cached, cachedTag, TAXONOMY_TAG } from "@/lib/cache";
 import { db } from "@/lib/supabase/server";
@@ -13,7 +14,13 @@ export type Category = {
   seo_description: string | null;
   sort_order: number;
   active: boolean;
+  /** Cricket or Politics (missing only before the politics migration runs, which means Cricket). */
+  article_type?: ArticleType;
 };
+
+/** Categories of one type, keeping their order. */
+export const categoriesOfType = <C extends { article_type?: ArticleType }>(cats: C[], type: ArticleType): C[] =>
+  cats.filter((c) => (c.article_type ?? "cricket") === type);
 
 export type Team = {
   id: string;

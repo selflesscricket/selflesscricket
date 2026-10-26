@@ -7,7 +7,7 @@ import { errorResponse } from "@/lib/api";
 export async function GET(req: Request) {
   try {
     const filters = parseFilters(Object.fromEntries(new URL(req.url).searchParams));
-    const page = await listArticles({ kind: "all" }, filters, 8);
+    const page = await listArticles({ kind: "mixed" }, filters, 8);
     // Not stored by shared caches: Netlify's CDN ignores the query string (?page=2), so every page would get page 1.
     return NextResponse.json(page, { headers: { "cache-control": "private, no-store" } });
   } catch (err) {

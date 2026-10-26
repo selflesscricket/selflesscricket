@@ -2,14 +2,15 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Container, EmptyState, PageHeader } from "@/components/articles/bits";
 import { CricketPattern } from "@/components/layout/cricket-pattern";
-import { activeCategories, categoryCounts } from "@/features/taxonomy/queries";
+import { activeCategories, categoriesOfType, categoryCounts } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 900;
 export const metadata = pageMetadata({ title: "Categories", description: "Browse every Selfless Cricket category.", path: "/blog" });
 
 export default async function CategoriesPage() {
-  const [cats, counts] = await Promise.all([activeCategories(), categoryCounts()]);
+  const [all, counts] = await Promise.all([activeCategories(), categoryCounts()]);
+  const cats = categoriesOfType(all, "cricket");
   return (
     <>
       <PageHeader eyebrow="Explore" title="Categories" description="Every story, organised the way fans follow the game." />

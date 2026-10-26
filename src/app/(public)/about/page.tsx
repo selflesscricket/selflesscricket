@@ -91,7 +91,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <Platforms about={about} />
+      <Platforms about={about} social={social} />
       <Stats about={about} />
       <Collaborators brands={about.collaborators} title="Proudly collaborated with" />
 

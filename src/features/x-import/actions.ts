@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
 import { audit, requireAdmin } from "@/lib/auth/session";
 import { saveSettingAction } from "@/features/settings/actions";
 import { getSettings, type Settings } from "@/features/settings/queries";
@@ -65,6 +66,7 @@ export async function listPostsAction(opts: { q?: string; status?: string; page?
 
 const importSchema = z.object({
   postIds: z.array(z.string().regex(/^\d{5,25}$/)).min(1).max(10),
+  articleType: z.enum(ARTICLE_TYPES).optional(),
   categoryId: z.string().uuid().nullable().optional(),
   publish: z.boolean().default(false),
 });
@@ -91,12 +93,13 @@ export async function fetchSinglePostAction(url: string): Promise<{ ok: true; po
 }
 
 /** One post → one article, published or saved as a draft. */
-export async function createArticleFromPostAction(input: { postId: string; publish: boolean; categoryId?: string | null }): Promise<{ ok: true; articleId: string } | Fail> {
+export async function createArticleFromPostAction(input: { postId: string; publish: boolean; articleType?: ArticleType; categoryId?: string | null }): Promise<{ ok: true; articleId: string } | Fail> {
   const admin = await requireAdmin();
+  const articleType = z.enum(ARTICLE_TYPES).optional().parse(input.articleType);
   const postId = z.string().regex(/^\d+$/).parse(input.postId);
   if (input.publish && !input.categoryId) return { ok: false, error: "Pick a category to publish." };
   if (input.categoryId) await saveXImportAction({ defaultCategoryId: input.categoryId });
-  const [result] = await importPosts(admin, [postId], { publish: input.publish, categoryId: input.categoryId ?? null, mode: "article" });
+  const [result] = await importPosts(admin, [postId], { publish: input.publish, articleType, categoryId: input.categoryId ?? null, mode: "article" });
   if (!result?.articleId) return { ok: false, error: result?.message ?? "Could not create the article." };
   return { ok: true, articleId: result.articleId };
 }

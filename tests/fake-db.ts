@@ -90,6 +90,14 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
     this.filters.push((r) => String(r[col]) < v);
     return this;
   }
+  lte(col: string, v: string) {
+    this.filters.push((r) => String(r[col]) <= v);
+    return this;
+  }
+  gt(col: string, v: number) {
+    this.filters.push((r) => Number(r[col]) > v);
+    return this;
+  }
   order(col: string, o?: { ascending?: boolean }) {
     this.orderBy = { col, asc: o?.ascending ?? true };
     return this;

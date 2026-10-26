@@ -1,4 +1,5 @@
 import "server-only";
+import { ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
 import { z } from "zod";
 import { cached, cachedAdmin } from "@/lib/cache";
 import { db } from "@/lib/supabase/server";
@@ -7,6 +8,7 @@ export const adminListSchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   status: z.enum(["draft", "scheduled", "published", "archived"]).optional().catch(undefined),
   category: z.string().uuid().optional().catch(undefined),
+  articleType: z.enum(ARTICLE_TYPES).optional().catch(undefined),
   type: z.enum(["news", "match_report", "analysis", "opinion"]).optional().catch(undefined),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
@@ -22,6 +24,7 @@ export type AdminArticleRow = {
   published_at: string | null;
   updated_at: string;
   story_type: string;
+  article_type?: ArticleType;
   total_views: number;
   like_count: number;
   comment_count: number;
@@ -32,10 +35,11 @@ export type AdminArticleRow = {
 async function adminListArticlesUncached(f: AdminListFilters, pageSize = 25) {
   let q = db()
     .from("articles")
-    .select("id, title, slug, status, published_at, updated_at, story_type, total_views, like_count, comment_count, source_x_post_id, category:categories!articles_primary_category_id_fkey(name)", { count: "exact" });
+    .select("id, title, slug, status, published_at, updated_at, story_type, article_type, total_views, like_count, comment_count, source_x_post_id, category:categories!articles_primary_category_id_fkey(name)", { count: "exact" });
   if (f.q) q = q.ilike("title", `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
   if (f.status) q = q.eq("status", f.status);
   if (f.category) q = q.eq("primary_category_id", f.category);
+  if (f.articleType) q = q.eq("article_type", f.articleType);
   if (f.type) q = q.eq("story_type", f.type);
   if (f.from) q = q.gte("published_at", `${f.from}T00:00:00+05:30`);
   if (f.to) q = q.lte("published_at", `${f.to}T23:59:59+05:30`);
@@ -63,6 +67,8 @@ export type EditorArticle = {
   published_at: string | null;
   updated_at: string;
   primary_category_id: string | null;
+  /** Cricket or Politics (missing only before the politics migration runs). */
+  article_type?: ArticleType;
   story_type: "news" | "match_report" | "analysis" | "opinion";
   cricket_format: "test" | "odi" | "t20" | null;
   seo_title: string | null;
@@ -114,7 +120,7 @@ export async function editorArticle(id: string): Promise<EditorArticle | null> {
 /** Everything the editor's pickers need, in one round trip per table (cached until taxonomy changes). */
 async function editorOptionsUncached() {
   const [categories, players, teams, tournaments, tags] = await Promise.all([
-    db().from("categories").select("id, name").order("sort_order").order("name"),
+    db().from("categories").select("id, name, article_type").order("sort_order").order("name"),
     db().from("players").select("id, name").order("name"),
     db().from("teams").select("id, name").order("name"),
     db().from("tournaments").select("id, name").order("name"),
@@ -122,7 +128,7 @@ async function editorOptionsUncached() {
   ]);
   type O = { id: string; name: string };
   return {
-    categories: (categories.data ?? []) as O[],
+    categories: ((categories.data ?? []) as (O & { article_type?: string | null })[]).map((c) => ({ ...c, article_type: (c.article_type === "politics" ? "politics" : "cricket") as ArticleType })),
     players: (players.data ?? []) as O[],
     teams: (teams.data ?? []) as O[],
     tournaments: (tournaments.data ?? []) as O[],

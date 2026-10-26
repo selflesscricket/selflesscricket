@@ -7,7 +7,7 @@ import { BrandHero, Collaborators, Platforms, Stats } from "@/components/home/br
 import { articlesByIds, bestStories, latestArticles, listArticles, mostRead, onThisDay, trendingArticles } from "@/features/articles/queries";
 import { homepageSections, type HomepageSection } from "@/features/homepage/queries";
 import { getSettings, type Settings } from "@/features/settings/queries";
-import { activeCategories, trendingTopics } from "@/features/taxonomy/queries";
+import { activeCategories, categoriesOfType, trendingTopics } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 import type { ArticleCard } from "@/types/content";
 
@@ -19,17 +19,39 @@ export async function generateMetadata() {
 }
 
 const BRAND_KINDS = new Set(["about", "collaborators", "ad"]);
+/**
+ * Shared sections show Cricket and Politics together (top story, Trending Now, Latest News, Most read, Trending
+ * Topics). Everything else on the homepage is Cricket only; Politics gets its own section after the Cricket ones.
+ */
 
 export default async function HomePage() {
-  const [sections, settings, categories] = await Promise.all([homepageSections(), getSettings(), activeCategories()]);
+  const [sections, settings, allCategories] = await Promise.all([homepageSections(), getSettings(), activeCategories()]);
+  const categories = categoriesOfType(allCategories, "cricket");
   const featured = sections.find((s) => s.kind === "featured");
   const lead = featured ? await featuredStory(featured) : null;
   // The featured story is excluded from the lists below it so it never appears twice.
   const exclude = lead ? [lead.id] : [];
-  const rendered = await Promise.all(sections.map((s) => renderSection(s, settings, lead, exclude)));
+  const [rendered, politics] = await Promise.all([
+    Promise.all(sections.map((s) => renderSection(s, settings, lead, exclude))),
+    listArticles({ kind: "politics" }, { page: 1 }, 8),
+  ]);
   const firstPostIndex = sections.findIndex((s, i) => !BRAND_KINDS.has(s.kind) && rendered[i]);
+  // Politics comes after all the Cricket sections (and only when there are Politics stories).
+  const lastPostIndex = sections.findLastIndex((s, i) => !BRAND_KINDS.has(s.kind) && rendered[i]);
+  const politicsSection = politics.items.length > 0 && (
+    <Container className="pt-10 sm:pt-14">
+      <section>
+        <SectionHeading title="Politics" href="/politics" eyebrow="Beyond the boundary" />
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+          {politics.items.map((a) => (
+            <StoryCard key={a.id} a={a} />
+          ))}
+        </div>
+      </section>
+    </Container>
+  );
 
-  if (rendered.every((r) => r === null)) {
+  if (rendered.every((r) => r === null) && !politicsSection) {
     return (
       <Container className="py-16">
         <EmptyState title="No stories yet">Published articles will appear here.</EmptyState>
@@ -59,9 +81,11 @@ export default async function HomePage() {
           <div key={s.id}>
             {chips}
             {BRAND_KINDS.has(s.kind) ? node : <Container className="pt-10 sm:pt-14">{node}</Container>}
+            {i === lastPostIndex && politicsSection}
           </div>
         );
       })}
+      {lastPostIndex === -1 && politicsSection}
     </>
   );
 }
@@ -71,7 +95,7 @@ async function featuredStory(s: HomepageSection): Promise<ArticleCard | null> {
     const [pick] = await articlesByIds([s.picks[0].article_id]);
     if (pick) return pick;
   }
-  const [latest] = await latestArticles(1);
+  const [latest] = await latestArticles(1, [], "any");
   return latest ?? null;
 }
 
@@ -81,7 +105,7 @@ async function renderSection(s: HomepageSection, settings: Settings, lead: Artic
       return (
         <>
           <BrandHero social={settings.social} content={settings.content} />
-          <Platforms about={settings.about} />
+          <Platforms about={settings.about} social={settings.social} />
           <Stats about={settings.about} />
         </>
       );
@@ -98,7 +122,7 @@ async function renderSection(s: HomepageSection, settings: Settings, lead: Artic
       ) : null;
 
     case "trending": {
-      const items = (await trendingArticles(s.item_limit + 1)).filter((a) => !exclude.includes(a.id)).slice(0, s.item_limit);
+      const items = (await trendingArticles(s.item_limit + 1, "any")).filter((a) => !exclude.includes(a.id)).slice(0, s.item_limit);
       if (!items.length) return null;
       return (
         <section>
@@ -115,7 +139,7 @@ async function renderSection(s: HomepageSection, settings: Settings, lead: Artic
     }
 
     case "latest": {
-      const page = await listArticles({ kind: "all" }, { page: 1 }, s.item_limit);
+      const page = await listArticles({ kind: "mixed" }, { page: 1 }, s.item_limit);
       const items = page.items.filter((a) => !exclude.includes(a.id));
       if (!items.length) return null;
       return (
@@ -132,7 +156,7 @@ async function renderSection(s: HomepageSection, settings: Settings, lead: Artic
     }
 
     case "most_read": {
-      const items = await mostRead(7, s.item_limit);
+      const items = await mostRead(7, s.item_limit, "any");
       if (!items.length) return null;
       return (
         <section>

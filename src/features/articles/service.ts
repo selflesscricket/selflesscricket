@@ -1,6 +1,7 @@
 import "server-only";
 import { refreshAdmin, refreshArticles } from "@/lib/cache";
 import { audit, type Admin } from "@/lib/auth/session";
+import { ARTICLE_TYPE_LABELS, isArticleType, type ArticleType } from "@/lib/article-types";
 import { sanitizeArticleHtml } from "@/lib/sanitize";
 import { db, must } from "@/lib/supabase/server";
 import { countWords, htmlToText, readingMinutes, slugify, truncate } from "@/lib/utils";
@@ -40,6 +41,28 @@ async function replaceLinks(articleId: string, table: string, column: string, id
 }
 
 /**
+ * Works out an article's type and checks every chosen category belongs to it. The type comes from the editor when
+ * given, otherwise from the main category, otherwise it stays what it was (new articles default to Cricket).
+ */
+export async function resolveArticleType(
+  requested: ArticleType | undefined,
+  primaryCategoryId: string | null,
+  categoryIds: string[],
+  current: string | null | undefined,
+): Promise<{ ok: true; type: ArticleType } | { ok: false; error: string }> {
+  const { data } = categoryIds.length ? await db().from("categories").select("id, name, article_type").in("id", categoryIds) : { data: [] };
+  const cats = (data ?? []) as { id: string; name: string; article_type: string | null }[];
+  if (cats.length !== categoryIds.length) return { ok: false, error: "That category no longer exists. Pick another one." };
+  const primary = cats.find((c) => c.id === primaryCategoryId);
+  const type: ArticleType = requested ?? (isArticleType(primary?.article_type) ? primary.article_type : isArticleType(current) ? current : "cricket");
+  const wrong = cats.find((c) => (c.article_type ?? "cricket") !== type);
+  if (wrong) {
+    return { ok: false, error: `“${wrong.name}” is a ${ARTICLE_TYPE_LABELS[isArticleType(wrong.article_type) ? wrong.article_type : "cricket"]} category. Pick a ${ARTICLE_TYPE_LABELS[type]} category for this story.` };
+  }
+  return { ok: true, type };
+}
+
+/**
  * The single write path for articles (manual editor, X import, duplicate). Handles sanitizing,
  * slugs, reading time, status transitions, relations, revisions, redirects and cache refresh.
  */
@@ -54,9 +77,15 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   if (problems.length) return { ok: false, error: problems[0], problems };
 
   const existing = input.id
-    ? (await db().from("articles").select("id, slug, status, published_at, updated_at").eq("id", input.id).maybeSingle()).data
+    ? (await db().from("articles").select("id, slug, status, published_at, updated_at, article_type").eq("id", input.id).maybeSingle()).data
     : null;
   if (input.id && !existing) return { ok: false, error: "This article no longer exists." };
+
+  // Cricket or Politics, checked against the categories here (never trusted from the browser alone).
+  const categoryIds = [...new Set([...(input.primaryCategoryId ? [input.primaryCategoryId] : []), ...input.categoryIds])];
+  const typed = await resolveArticleType(input.articleType, input.primaryCategoryId ?? null, categoryIds, existing?.article_type);
+  if (!typed.ok) return { ok: false, error: typed.error, problems: [typed.error] };
+  const articleType = typed.type;
 
   if (existing && input.baseUpdatedAt && input.intent !== "autosave" && new Date(existing.updated_at).getTime() > new Date(input.baseUpdatedAt).getTime() + 1000) {
     return { ok: false, error: "This article was changed in another window. Reload to get the latest version before saving." };
@@ -108,7 +137,9 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
     hero_media_id: input.heroMediaId ?? null,
     social_media_id: input.socialMediaId ?? null,
     story_type: input.storyType,
-    cricket_format: input.cricketFormat ?? null,
+    article_type: articleType,
+    // A cricket format means nothing on a Politics story.
+    cricket_format: articleType === "cricket" ? (input.cricketFormat ?? null) : null,
     seo_title: input.seoTitle,
     seo_description: input.seoDescription,
     canonical_url: input.canonicalUrl,
@@ -131,7 +162,6 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   }
   const saved = result.data;
 
-  const categoryIds = [...new Set([...(input.primaryCategoryId ? [input.primaryCategoryId] : []), ...input.categoryIds])];
   await Promise.all([
     replaceLinks(saved.id, "article_categories", "category_id", categoryIds),
     replaceLinks(saved.id, "article_players", "player_id", input.playerIds),

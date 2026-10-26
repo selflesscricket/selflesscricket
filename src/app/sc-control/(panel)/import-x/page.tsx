@@ -20,7 +20,7 @@ export default async function ImportXPage() {
       <ImportX
         account={xImport.account}
         token={token}
-        categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+        categories={categories.map((c) => ({ id: c.id, name: c.name, article_type: c.article_type ?? "cricket" }))}
         defaultCategoryId={xImport.defaultCategoryId}
         storePosts={xImport.storePosts}
         checkedAt={status.checkedAt}

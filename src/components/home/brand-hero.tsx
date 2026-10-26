@@ -4,27 +4,48 @@ import { LogoMark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
 import { CricketPattern } from "@/components/layout/cricket-pattern";
 import type { Settings } from "@/features/settings/queries";
+import { cn, safeImageSrc, safeUrl } from "@/lib/utils";
 import { CountUp, Reveal } from "./reveal";
 
 type Content = Settings["content"];
 
-/** Moving outlined ticker text with the badge centred on top, plus a slower tag strip. Text comes from settings. */
-export function BrandTicker({ content }: { content: Content }) {
+/**
+ * Moving outlined ticker text plus a slower tag strip. Text comes from settings. With `withPhoto`, the photo from
+ * Website → Page text sits behind the words (the outlined letters stay readable on top); otherwise the badge is centred.
+ */
+export function BrandTicker({ content, withPhoto = false }: { content: Content; withPhoto?: boolean }) {
   const ticker = Array.from({ length: 4 }, () => content.tickerText || "SELFLESS CRICKET");
   const tags = content.tagStrip;
+  const photo = withPhoto ? safeImageSrc(content.tickerImage) : null;
   return (
     <div className="relative pt-10 pb-4 sm:pt-14">
-      <div className="relative overflow-hidden">
-        <div className="flex w-max animate-marquee whitespace-nowrap select-none" aria-hidden>
+      <div className={cn("relative overflow-hidden", photo && "flex items-center justify-center")}>
+        {photo && (
+          <div className="relative h-[52vw] max-h-72 w-[52vw] max-w-72 sm:h-72 sm:w-72">
+            <div className="absolute -inset-6 rounded-full bg-brand opacity-30 blur-3xl" aria-hidden />
+            {/* eslint-disable-next-line @next/next/no-img-element -- small settings image (local file or Cloudinary) */}
+            <img
+              src={photo}
+              alt=""
+              width={400}
+              height={400}
+              fetchPriority="high"
+              className="relative h-full w-full rounded-[2.25rem] object-cover ring-1 ring-white/15 [mask-image:radial-gradient(circle_at_50%_42%,black_55%,transparent_78%)]"
+            />
+          </div>
+        )}
+        <div className={cn("flex w-max animate-marquee whitespace-nowrap select-none", photo && "absolute top-1/2 left-0 -translate-y-1/2")} aria-hidden>
           {[...ticker, ...ticker].map((t, i) => (
             <span key={i} className="text-outline-white px-6 font-display text-[17vw] leading-none font-extrabold tracking-tight sm:text-[7.5rem]">
               {t}
             </span>
           ))}
         </div>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <LogoMark glow className="h-24 w-24 rounded-[26%] sm:h-32 sm:w-32" />
-        </div>
+        {!photo && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <LogoMark glow className="h-24 w-24 rounded-[26%] sm:h-32 sm:w-32" />
+          </div>
+        )}
       </div>
 
       {tags.length > 0 && (
@@ -53,7 +74,7 @@ export function BrandHero({ social, content }: { social: Settings["social"]; con
       <CricketPattern className="text-white opacity-[0.05]" />
       <div className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand opacity-25 blur-[120px]" />
 
-      <BrandTicker content={content} />
+      <BrandTicker content={content} withPhoto />
 
       <div className="relative mx-auto max-w-3xl px-5 pt-8 pb-16 text-center sm:pb-20">
         {socials.length > 0 && (
@@ -77,7 +98,15 @@ export function BrandHero({ social, content }: { social: Settings["social"]; con
   );
 }
 
-export function Platforms({ about }: { about: Settings["about"] }) {
+/** The platform's page, matched from its label ("X (Twitter)", "Instagram", "Threads", …) to the social links. */
+function platformHref(label: string, social?: Settings["social"]): string | null {
+  if (!social) return null;
+  const l = label.toLowerCase();
+  const key = (["instagram", "threads", "youtube", "facebook"] as const).find((k) => l.includes(k)) ?? (/\bx\b|twitter/.test(l) ? "x" : null);
+  return key ? safeUrl(social[key]) : null;
+}
+
+export function Platforms({ about, social }: { about: Settings["about"]; social?: Settings["social"] }) {
   if (!about.platforms.length) return null;
   return (
     <section className="relative overflow-hidden bg-card py-16 sm:py-20">
@@ -90,14 +119,26 @@ export function Platforms({ about }: { about: Settings["about"] }) {
         <div className="grid grid-cols-3 gap-3 sm:gap-8">
           {about.platforms.map((p, i) => {
             const img = p.image;
+            const href = platformHref(p.label, social);
+            const body = (
+              <>
+                {img && (
+                  // eslint-disable-next-line @next/next/no-img-element -- mockup image stored in Supabase Storage
+                  <img src={img} alt={`Selfless Cricket on ${p.label}`} width={398} height={799} loading="lazy" className="h-auto w-full max-w-[220px] drop-shadow-2xl transition duration-500 group-hover:-translate-y-2 group-hover:rotate-1" />
+                )}
+                <p className="mt-3 text-center text-[0.75rem] font-bold text-muted group-hover:text-brand-text sm:text-sm">{p.label}</p>
+              </>
+            );
             return (
               <Reveal key={p.label} delay={i * 120} className="flex flex-col items-center">
                 <CountUp value={p.value} className="text-outline mb-3 font-display text-2xl leading-none font-extrabold sm:text-6xl" />
-                {img && (
-                  // eslint-disable-next-line @next/next/no-img-element -- mockup image stored in Supabase Storage
-                  <img src={img} alt={`Selfless Cricket on ${p.label}`} width={398} height={799} loading="lazy" className="h-auto w-full max-w-[220px] drop-shadow-2xl transition duration-500 hover:-translate-y-2 hover:rotate-1" />
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Selfless Cricket on ${p.label}`} className="group flex flex-col items-center">
+                    {body}
+                  </a>
+                ) : (
+                  <div className="group flex flex-col items-center">{body}</div>
                 )}
-                <p className="mt-3 text-center text-[0.75rem] font-bold text-muted sm:text-sm">{p.label}</p>
               </Reveal>
             );
           })}

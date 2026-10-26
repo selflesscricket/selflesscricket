@@ -49,7 +49,7 @@ export default async function ArticlePage({ params }: Props) {
 
   const [related, latest, comments, settings] = await Promise.all([
     relatedArticles(article, 4),
-    sidebarLatest(5, [article.id]),
+    sidebarLatest(5, [article.id], article.article_type ?? "cricket"),
     approvedComments(article.id),
     getSettings(),
   ]);

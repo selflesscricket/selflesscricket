@@ -85,6 +85,13 @@ export function relativeTime(iso: string): string {
   return formatDate(iso);
 }
 
+/** An image the site may show from settings: a file under /brand/ or an https Cloudinary URL. */
+export function safeImageSrc(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (/^\/brand\/[\w.-]+\.(?:jpe?g|png|webp|avif)$/i.test(value)) return value;
+  return /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\//.test(value) ? value : null;
+}
+
 /** Accepts only http(s) URLs; returns null for anything else (javascript:, data:, garbage). */
 export function safeUrl(value: string | null | undefined): string | null {
   if (!value) return null;

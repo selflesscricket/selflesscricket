@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight, Mail, Scale } from "lucide-react";
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";
 
@@ -21,6 +21,20 @@ export function ContactDetails({ social }: { social: Settings["social"] }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold">Email us</span>
                 <span className="block truncate text-sm text-muted">{social.email}</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-subtle group-hover:text-brand-text" />
+            </a>
+          </li>
+        )}
+        {social.legalEmail && (
+          <li className="border-b border-border">
+            <a href={`mailto:${social.legalEmail}`} className={row}>
+              <span className={`${icon} bg-brand/12 text-brand-text`}>
+                <Scale className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">Legal queries</span>
+                <span className="block truncate text-sm text-muted">{social.legalEmail}</span>
               </span>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-subtle group-hover:text-brand-text" />
             </a>

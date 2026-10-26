@@ -50,7 +50,8 @@ export default async function SearchPage({ searchParams }: Props) {
             )}
           </div>
         )}
-        <ArticleListing scope={{ kind: "all" }} filters={filters} basePath="/search" />
+        {/* Search and the Trending page cover the whole site, like the homepage's shared sections. */}
+        <ArticleListing scope={{ kind: "mixed" }} filters={filters} basePath="/search" />
       </Container>
     </>
   );

@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Panel } from "@/components/admin/ui";
+import { MediaField } from "@/components/admin/media/media-field";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { saveSettingAction } from "@/features/settings/actions";
@@ -51,6 +52,16 @@ export function ContentForm({ initial }: { initial: Content }) {
         <div className="space-y-4">
           <Field label="Moving ticker text" htmlFor="ticker" hint="The big outlined words that scroll behind the logo.">
             <Input id="ticker" value={c.tickerText} onChange={(e) => set("tickerText", e.target.value)} />
+          </Field>
+          <Field label="Photo behind the moving text" hint="Shown on the homepage, behind the scrolling words. Remove it to show the logo badge instead.">
+            <div className="max-w-56">
+              <MediaField
+                ratio={1}
+                label="Choose or upload a photo"
+                value={c.tickerImage ? { id: "ticker", url: c.tickerImage, alt: "", width: null, height: null, provider: c.tickerImage.startsWith("https://") ? "cloudinary" : "external" } : null}
+                onChange={(m) => set("tickerImage", m?.url ?? "")}
+              />
+            </div>
           </Field>
           <Field label="Tag strip" htmlFor="tags" hint="One per line. Shown in the thin moving strip under the ticker.">
             <Textarea id="tags" value={c.tagStrip.join("\n")} onChange={(e) => set("tagStrip", lines(e.target.value))} rows={4} />
