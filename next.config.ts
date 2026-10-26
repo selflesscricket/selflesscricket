@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },
+    // Pages already visited (or prefetched) open instantly from the browser for a while instead of waiting on the
+    // server. Likes, comments and view counts load live on every visit, so they stay accurate.
+    staleTimes: { dynamic: 30, static: 300 },
   },
   // Browsers request /favicon.ico on their own; serve the generated brand icon.
   async rewrites() {

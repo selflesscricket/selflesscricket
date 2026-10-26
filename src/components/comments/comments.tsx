@@ -15,8 +15,16 @@ const storeKey = (articleId: string) => `sc-my-comments:${articleId}`;
  * Comment list + form. A reader's own comment is added to the list instantly. If moderation is on it is
  * marked "Awaiting approval" and remembered in this browser, so it stays visible to its writer on reload.
  */
-export function Comments({ articleId, enabled, comments }: { articleId: string; enabled: boolean; comments: PublicComment[] }) {
+export function Comments({ articleId, enabled, comments: initial }: { articleId: string; enabled: boolean; comments: PublicComment[] }) {
   const [mine, setMine] = useState<Shown[]>([]);
+  // The page may come from a cache; the live list replaces it as soon as it loads.
+  const [comments, setComments] = useState(initial);
+  useEffect(() => {
+    fetch(`/api/comments?articleId=${articleId}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { comments?: PublicComment[] } | null) => d?.comments && setComments(d.comments))
+      .catch(() => {});
+  }, [articleId]);
 
   useEffect(() => {
     try {
@@ -35,12 +43,15 @@ export function Comments({ articleId, enabled, comments }: { articleId: string; 
   };
   // Optimistic: shown immediately, then replaced by the saved comment (or removed if saving failed).
   const add = (c: Shown) => setMine((m) => [...m, c]);
-  const confirm = (tempId: string, saved: Shown) =>
+  const confirm = (tempId: string, saved: Shown) => {
     setMine((m) => {
       const next = m.map((x) => (x.id === tempId ? saved : x));
       persist(next);
       return next;
     });
+    // A published comment updates the count on the floating bar straight away.
+    if (!saved.pending) window.dispatchEvent(new CustomEvent("sc:comments", { detail: comments.length + mine.filter((x) => !x.pending && x.id !== tempId).length + 1 }));
+  };
   const drop = (tempId: string) => setMine((m) => m.filter((x) => x.id !== tempId));
 
   const all: Shown[] = [...comments, ...mine];

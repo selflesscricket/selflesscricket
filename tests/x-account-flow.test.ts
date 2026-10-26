@@ -120,15 +120,28 @@ describe("X account import", () => {
     expect([...order].sort((x, y) => x - y)).toEqual(order);
   });
 
-  it("stores nothing in embed-only mode", async () => {
+  it("embed-only mode copies just the cover image; the story itself is the X embed", async () => {
     embedOnlyMode = true;
+    imported.length = 0;
     timeline = { data: [tweet("900", "Embed me", ["p1"])], includes: { media: [{ media_key: "p1", type: "photo", url: "https://pbs.twimg.com/media/c.jpg" }] } };
     await syncNewest(admin, "selflesscricket");
     await importPosts(admin, ["900"], { publish: true, categoryId: "cat-1", mode: "article" });
     const a = saved.find((x) => x.sourceXPostId === "900")!;
-    expect(a.heroMediaId).toBeNull();
+    expect(a.heroMediaId).toBe("media-x/900-0");
     expect(a.bodyHtml).toBe('<div data-x-embed="https://x.com/selflesscricket/status/900"></div>');
-    expect(imported.length).toBe(0);
+    expect(imported).toEqual(["x/900-0"]);
+    embedOnlyMode = false;
+  });
+
+  it("a cover chosen in the panel is used instead of the post's own image", async () => {
+    embedOnlyMode = true;
+    imported.length = 0;
+    timeline = { data: [tweet("901", "Pick my cover", ["p2"])], includes: { media: [{ media_key: "p2", type: "photo", url: "https://pbs.twimg.com/media/d.jpg" }] } };
+    await syncNewest(admin, "selflesscricket");
+    const cover = "00000000-0000-4000-8000-0000000000cc";
+    await importPosts(admin, ["901"], { publish: true, categoryId: "cat-1", coverMediaId: cover, mode: "article" });
+    expect(saved.find((x) => x.sourceXPostId === "901")!.heroMediaId).toBe(cover);
+    expect(imported).toEqual([]);
     embedOnlyMode = false;
   });
 

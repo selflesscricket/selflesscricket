@@ -312,9 +312,9 @@ describe("visitors only see their own data", async () => {
       return GET(new Request(`http://localhost/api/engagement/like?articleId=${article}`));
     };
     const one = await ask("visitor-one-0000000000");
-    expect(await one.json()).toEqual({ liked: true, count: 1 });
+    expect(await one.json()).toMatchObject({ liked: true, count: 1 });
     expect(one.headers.get("cache-control")).toBe("private, no-store");
-    expect(await (await ask("visitor-two-0000000000")).json()).toEqual({ liked: false, count: 1 });
+    expect(await (await ask("visitor-two-0000000000")).json()).toMatchObject({ liked: false, count: 1 });
   });
 });
 

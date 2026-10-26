@@ -1,6 +1,9 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { liveComments } from "@/features/comments/queries";
 import { commentSchema, looksAutomated } from "@/features/comments/schema";
 import { getSettings } from "@/features/settings/queries";
-import { assertLiveArticle, jsonPost } from "@/lib/api";
+import { assertLiveArticle, errorResponse, jsonPost } from "@/lib/api";
 import { refreshComments } from "@/lib/cache";
 import { HttpError, ipHash, rateLimit, visitorHash, ensureVisitor } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
@@ -36,3 +39,14 @@ export const POST = jsonPost(commentSchema, async (input) => {
   if (status === "approved") refreshComments(article.id, article.slug);
   return { ok: true, comment: data };
 });
+
+/** The story's approved comments, always fresh: cached story pages can't lag behind new comments. */
+export async function GET(req: Request) {
+  try {
+    const id = z.string().uuid().safeParse(new URL(req.url).searchParams.get("articleId"));
+    if (!id.success) throw new HttpError(400, "Invalid story.");
+    return NextResponse.json({ comments: await liveComments(id.data) }, { headers: { "cache-control": "private, no-store" } });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

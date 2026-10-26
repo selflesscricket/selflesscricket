@@ -6,12 +6,12 @@ import { db } from "@/lib/supabase/server";
 
 async function state(articleId: string, visitor: string | null) {
   const [{ data: article }, mine] = await Promise.all([
-    db().from("articles").select("like_count").eq("id", articleId).maybeSingle(),
+    db().from("articles").select("like_count, comment_count").eq("id", articleId).maybeSingle(),
     visitor
       ? db().from("article_likes").select("article_id").eq("article_id", articleId).eq("visitor_hash", visitor).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  return { liked: Boolean(mine.data), count: article?.like_count ?? 0 };
+  return { liked: Boolean(mine.data), count: article?.like_count ?? 0, comments: article?.comment_count ?? 0 };
 }
 
 export async function GET(req: Request) {

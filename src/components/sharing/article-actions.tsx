@@ -1,54 +1,74 @@
 "use client";
 
 import { Check, Heart, Link2, MessageCircle, Share2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FacebookIcon, WhatsAppIcon, XIcon } from "@/components/branding/social-icons";
 import { Portal } from "@/components/layout/portal";
 import { cn } from "@/lib/utils";
 
-function useLike(articleId: string, initialCount: number) {
+type LikeState = { liked: boolean; count: number; comments?: number };
+
+/**
+ * Like button state. Every tap counts instantly (no waiting for the server, no ignored taps). Taps are sent after a
+ * short pause, only the latest wish is sent, and answers that arrive late (or before the reader's own taps) are
+ * ignored, so the heart never flips back on its own. Counts come live from the server, not from the cached page.
+ */
+function useLike(articleId: string, initialCount: number, initialComments: number) {
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(initialCount);
-  const [busy, setBusy] = useState(false);
+  const [comments, setComments] = useState(initialComments);
+  const touched = useRef(false);
+  const seq = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const server = useRef<boolean | null>(null); // what the server last confirmed
 
   useEffect(() => {
-    fetch(`/api/engagement/like?articleId=${articleId}`)
+    fetch(`/api/engagement/like?articleId=${articleId}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { liked: boolean; count: number } | null) => {
-        if (d) {
-          setLiked(d.liked);
-          setCount(d.count);
-        }
+      .then((d: LikeState | null) => {
+        if (!d) return;
+        if (typeof d.comments === "number") setComments(d.comments);
+        server.current = d.liked;
+        if (touched.current) return; // the reader already tapped; their tap wins
+        setLiked(d.liked);
+        setCount(d.count);
       })
       .catch(() => {});
+    const onComments = (e: Event) => setComments((e as CustomEvent<number>).detail);
+    window.addEventListener("sc:comments", onComments);
+    return () => window.removeEventListener("sc:comments", onComments);
   }, [articleId]);
 
-  const toggle = async () => {
-    if (busy) return;
-    setBusy(true);
+  const toggle = () => {
+    touched.current = true;
     const next = !liked;
-    // Optimistic: the heart responds instantly; the server confirms the real count.
     setLiked(next);
     setCount((c) => Math.max(0, c + (next ? 1 : -1)));
-    try {
-      const res = await fetch("/api/engagement/like", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleId, like: next }) });
-      const d = (await res.json()) as { liked?: boolean; count?: number };
-      if (!res.ok) throw new Error();
-      setLiked(Boolean(d.liked));
-      setCount(d.count ?? 0);
-    } catch {
-      setLiked(!next);
-      setCount((c) => Math.max(0, c + (next ? -1 : 1)));
-    } finally {
-      setBusy(false);
-    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      if (server.current === next) return; // already what the server has
+      const mine = ++seq.current;
+      try {
+        const res = await fetch("/api/engagement/like", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleId, like: next }) });
+        const d = (await res.json()) as Partial<LikeState>;
+        if (!res.ok) throw new Error();
+        server.current = Boolean(d.liked);
+        if (mine !== seq.current) return; // a newer tap is on its way
+        setLiked(Boolean(d.liked));
+        if (typeof d.count === "number") setCount(d.count);
+      } catch {
+        if (mine !== seq.current) return;
+        setLiked(!next);
+        setCount((c) => Math.max(0, c + (next ? -1 : 1)));
+      }
+    }, 350);
   };
-  return { liked, count, toggle };
+  return { liked, count, comments, toggle };
 }
 
 /** Floating action pill: like, jump to comments, share. Sits above the mobile tab bar. */
 export function ArticleActions({ articleId, likeCount, commentCount, url, title }: { articleId: string; likeCount: number; commentCount: number; url: string; title: string }) {
-  const { liked, count, toggle } = useLike(articleId, likeCount);
+  const { liked, count, comments, toggle } = useLike(articleId, likeCount, commentCount);
   const [sheet, setSheet] = useState(false);
   const [pop, setPop] = useState(false);
 
@@ -86,7 +106,7 @@ export function ArticleActions({ articleId, likeCount, commentCount, url, title 
             <span className="tabular-nums">{count}</span>
           </button>
           <a href="#comments" className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold hover:bg-white/10" aria-label="Comments">
-            <MessageCircle className="h-[18px] w-[18px]" /> <span className="tabular-nums">{commentCount}</span>
+            <MessageCircle className="h-[18px] w-[18px]" /> <span className="tabular-nums">{comments}</span>
           </a>
           <button type="button" onClick={share} className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold hover:bg-white/10" aria-label="Share">
             <Share2 className="h-[18px] w-[18px]" /> <span className="hidden sm:inline">Share</span>

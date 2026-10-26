@@ -16,4 +16,7 @@ async function approvedCommentsUncached(articleId: string): Promise<PublicCommen
   return (data ?? []) as PublicComment[];
 }
 
+/** Uncached, for the live comment list the story page loads in the browser (pages themselves are CDN-cached). */
+export const liveComments = approvedCommentsUncached;
+
 export const approvedComments = cachedBy(approvedCommentsUncached, "comments:approvedComments", (articleId) => [commentsTag(articleId)]);

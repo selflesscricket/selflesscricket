@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, CheckCircle2, ExternalLink, KeyRound, Link2, Loader2, Lock, Pencil, RefreshCw, Search, Send, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, ImagePlus, KeyRound, Link2, Loader2, Lock, Pencil, RefreshCw, Search, Send, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import type { PickedMedia } from "@/components/admin/media/media-field";
+import { MediaPicker } from "@/components/admin/media/media-picker";
 import { Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -27,6 +29,39 @@ type Category = { id: string; name: string; article_type: ArticleType };
 
 /** Start on the type of the remembered category (Cricket when there is none). */
 const typeFor = (categories: Category[], id: string): ArticleType => categories.find((c) => c.id === id)?.article_type ?? "cricket";
+
+/**
+ * Optional cover image: choose from the media library or upload. Without one, the post's own photo (or its video's
+ * thumbnail) becomes the cover.
+ */
+function CoverPicker({ value, onChange, dark }: { value: PickedMedia | null; onChange: (m: PickedMedia | null) => void; dark?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => (value ? onChange(null) : setOpen(true))}
+        title={value ? "Remove the chosen cover" : "Choose or upload a cover image (optional)"}
+        className={cn(
+          "inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition",
+          dark ? "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/20" : "bg-surface ring-1 ring-border hover:ring-fg/25",
+        )}
+      >
+        {value ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny preview of the chosen cover */}
+            <img src={value.url} alt="" className="h-6 w-9 rounded object-cover" /> Cover chosen <X className="h-3.5 w-3.5" />
+          </>
+        ) : (
+          <>
+            <ImagePlus className="h-4 w-4" /> Cover (optional)
+          </>
+        )}
+      </button>
+      <MediaPicker open={open} onClose={() => setOpen(false)} onSelect={(m) => (onChange(m as PickedMedia), setOpen(false))} />
+    </>
+  );
+}
 
 /** Cricket / Politics, then a category of that type. Switching type clears a category of the other type. */
 function TypeAndCategory({
@@ -220,6 +255,7 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
   const [selected, setSelected] = useState<string[]>([]);
   const [categoryId, setCategoryId] = useState(defaultCategoryId || "");
   const [articleType, setArticleType] = useState<ArticleType>(() => typeFor(categories, defaultCategoryId));
+  const [cover, setCover] = useState<PickedMedia | null>(null);
   const [checkedAt, setCheckedAt] = useState(initialChecked);
   const [moreOlder, setMoreOlder] = useState(initialOlder);
   const [syncing, setSyncing] = useState(false);
@@ -289,7 +325,7 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
     for (let i = 0; i < selected.length; i += BATCH) {
       setProgress(`${publish ? "Publishing" : "Saving"} ${Math.min(i + BATCH, selected.length)} of ${selected.length}…`);
       const ids = selected.slice(i, i + BATCH);
-      const res = await importPostsAction({ postIds: ids, articleType, categoryId: categoryId || null, publish }).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
+      const res = await importPostsAction({ postIds: ids, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null, publish }).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
       if (!res.ok) {
         failed += ids.length;
         firstError ||= res.error;
@@ -375,6 +411,7 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
           <span className="px-2 text-sm font-bold">{progress ?? `${selected.length} selected`}</span>
           <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
             <TypeAndCategory dark categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
+            <CoverPicker dark value={cover} onChange={setCover} />
           </div>
           <div className="flex gap-2">
             <Button variant="glass" className="flex-1" onClick={() => run(false)} disabled={busy}>Save as drafts</Button>
@@ -433,6 +470,7 @@ function SinglePost({ categories, defaultCategoryId, storePosts }: { categories:
   const [result, setResult] = useState<Fetched | null>(null);
   const [categoryId, setCategoryId] = useState(defaultCategoryId || "");
   const [articleType, setArticleType] = useState<ArticleType>(() => typeFor(categories, defaultCategoryId));
+  const [cover, setCover] = useState<PickedMedia | null>(null);
   const [created, setCreated] = useState<{ id: string; published: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -450,7 +488,7 @@ function SinglePost({ categories, defaultCategoryId, storePosts }: { categories:
     start(async () => {
       if (!result) return;
       setError(null);
-      const res = await createArticleFromPostAction({ postId: result.post.id, publish, articleType, categoryId: categoryId || null }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection and try again." }));
+      const res = await createArticleFromPostAction({ postId: result.post.id, publish, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection and try again." }));
       if (res.ok) setCreated({ id: res.articleId, published: publish });
       else setError(res.error);
     });
@@ -489,6 +527,7 @@ function SinglePost({ categories, defaultCategoryId, storePosts }: { categories:
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
               <TypeAndCategory categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
+              <CoverPicker value={cover} onChange={setCover} />
               <Button variant="secondary" onClick={() => create(false)} disabled={pending}>Save as draft</Button>
               <Button onClick={() => create(true)} disabled={pending || !categoryId}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
             </div>

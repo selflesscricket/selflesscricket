@@ -11,7 +11,7 @@ type Content = Settings["content"];
 
 /**
  * Moving outlined ticker text plus a slower tag strip. Text comes from settings. With `withPhoto`, the photo from
- * Website → Page text sits behind the words (the outlined letters stay readable on top); otherwise the badge is centred.
+ * Website → Page text sits in a glowing spotlight under the scrolling words; otherwise the badge is centred.
  */
 export function BrandTicker({ content, withPhoto = false }: { content: Content; withPhoto?: boolean }) {
   const ticker = Array.from({ length: 4 }, () => content.tickerText || "SELFLESS CRICKET");
@@ -21,8 +21,14 @@ export function BrandTicker({ content, withPhoto = false }: { content: Content; 
     <div className="relative pt-10 pb-4 sm:pt-14">
       <div className={cn("relative overflow-hidden", photo && "flex items-center justify-center")}>
         {photo && (
-          <div className="relative h-[52vw] max-h-72 w-[52vw] max-w-72 sm:h-72 sm:w-72">
-            <div className="absolute -inset-6 rounded-full bg-brand opacity-30 blur-3xl" aria-hidden />
+          // Portrait in a glowing spotlight. "screen" blending drops the photo's dark background into the band, so
+          // only the person shows, and the outlined words (white) stay fully visible as they scroll across.
+          <div className="relative grid h-[64vw] max-h-[22rem] w-[64vw] max-w-[22rem] place-items-center sm:h-[22rem] sm:w-[22rem]">
+            <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,var(--brand)_0%,transparent_68%)] opacity-55 blur-2xl" aria-hidden />
+            <div
+              className="absolute inset-[6%] animate-[spin_14s_linear_infinite] rounded-full p-px opacity-80 [background:conic-gradient(from_0deg,transparent_0deg,var(--brand)_70deg,transparent_140deg,transparent_220deg,white_260deg,transparent_300deg)] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
+              aria-hidden
+            />
             {/* eslint-disable-next-line @next/next/no-img-element -- small settings image (local file or Cloudinary) */}
             <img
               src={photo}
@@ -30,7 +36,7 @@ export function BrandTicker({ content, withPhoto = false }: { content: Content; 
               width={400}
               height={400}
               fetchPriority="high"
-              className="relative h-full w-full rounded-[2.25rem] object-cover ring-1 ring-white/15 [mask-image:radial-gradient(circle_at_50%_42%,black_55%,transparent_78%)]"
+              className="relative h-[86%] w-[86%] rounded-full object-cover mix-blend-screen contrast-125 grayscale [mask-image:radial-gradient(circle_at_50%_45%,black_52%,transparent_71%)]"
             />
           </div>
         )}

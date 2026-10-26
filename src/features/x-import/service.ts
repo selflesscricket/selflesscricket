@@ -200,7 +200,7 @@ export type ImportOutcome = { id: string; status: "imported" | "skipped" | "fail
 export async function importPosts(
   admin: Admin,
   postIds: string[],
-  opts: { articleType?: ArticleType; categoryId?: string | null; publish: boolean; mode: "article" | "embed" },
+  opts: { articleType?: ArticleType; categoryId?: string | null; coverMediaId?: string | null; publish: boolean; mode: "article" | "embed" },
 ): Promise<ImportOutcome[]> {
   const { xImport } = await getSettings();
   const embedOnly = !xImport.storePosts;
@@ -218,18 +218,22 @@ export async function importPosts(
       // Store mode copies the post's photos and video to Cloudinary: the first photo (or the video's thumbnail)
       // becomes the cover, and they appear in the story with the site's own video player.
       // Embed-only mode stores nothing: the official X embed shows the post with its own photos and video.
-      const media = embedOnly ? { hero: null, html: "", hasMedia: false } : await tweetMedia(post);
+      // Embed-only mode still copies one image, the post's photo or video thumbnail, as the story's cover
+      // (unless the admin picked their own cover).
+      const media = embedOnly
+        ? { hero: opts.coverMediaId ? null : await tweetCover(post), html: "", hasMedia: false }
+        : await tweetMedia(post);
       const embed = xEmbedHtml(post.url, media.hasMedia);
       const text = textToHtml(post.text);
       const body = embedOnly ? `${embed}${media.html}` : opts.mode === "embed" ? `${text}${embed}${media.html}` : `${text}${media.html}`;
-      const hero = media.hero;
+      const heroId = opts.coverMediaId ?? media.hero?.id ?? null;
       const result = await saveArticle(admin, {
         title: headlineFrom(post.text),
         bodyHtml: body,
         // Checked against the category in saveArticle: a mismatch fails the import instead of saving it.
         articleType: opts.articleType,
         primaryCategoryId: opts.categoryId ?? null,
-        heroMediaId: hero?.id ?? null,
+        heroMediaId: heroId,
         sourceUrl: post.url,
         sourceXPostId: post.id,
         intent: opts.publish ? "publish" : "draft",
@@ -260,6 +264,22 @@ const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").
 /** The official X embed; when we show the post's photos/video ourselves, the embed's own copies are hidden. */
 export function xEmbedHtml(url: string, hideMedia: boolean) {
   return `<div data-x-embed="${escAttr(url)}"${hideMedia ? ' data-media="hidden"' : ""}></div>`;
+}
+
+/** Just the cover: the post's first photo, else its video thumbnail (copied to our media storage). */
+export async function tweetCover(post: Pick<XPost, "id" | "text" | "media">): Promise<MediaItem | null> {
+  const alt = headlineFrom(post.text);
+  const media = post.media ?? [];
+  const i = Math.max(0, media.findIndex((m) => m.type === "photo"));
+  const m = media[i];
+  if (!m) return null;
+  try {
+    if (m.type === "photo" && m.url && /^https:\/\/pbs\.twimg\.com\//.test(m.url)) return await importRemoteImage(`${m.url}?name=large`, `x/${post.id}-${i}`, m.alt || alt);
+    if (m.previewUrl && /^https:\/\/pbs\.twimg\.com\//.test(m.previewUrl)) return await importRemoteImage(m.previewUrl, `x/${post.id}-${i}-thumb`, alt);
+  } catch (err) {
+    console.error("x cover import failed", post.id, err instanceof Error ? err.message : err);
+  }
+  return null;
 }
 
 /**
