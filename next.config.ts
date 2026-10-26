@@ -54,13 +54,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: [...securityHeaders, { key: "Content-Security-Policy-Report-Only", value: csp }] },
-      // Public pages: cached at Netlify's edge near readers, keyed by the full query string (?page=, ?q=, filters),
+      // Public pages: cached at Netlify's edge for an hour (then refreshed in the background), keyed by the full query string,
       // and purged by tag on every save (src/lib/cdn.ts). The header part of the key matches the Next.js runtime's,
       // so page HTML and in-app navigation data never get mixed up.
       {
         source: "/((?!sc-control|api|_next|icon|apple-icon|brand|favicon).*)",
         headers: [
-          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=600, stale-while-revalidate=60" },
+          { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=604800" },
           { key: "Netlify-Cache-Tag", value: "pages" },
           {
             key: "Netlify-Vary",
