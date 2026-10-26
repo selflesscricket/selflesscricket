@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { StaleBuildGuard } from "@/components/layout/stale-build-guard";
 import { ConfirmHost } from "@/components/ui/confirm";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { getSettingsSafe } from "@/features/settings/queries";
@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/seo";
 import { themeCss } from "@/lib/theme";
 import "./globals.css";
 
-// Body text uses the device's own system font (no download); only the heading font is fetched.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const display = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["500", "600", "700", "800"] });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +41,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('selflesscricket
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { appearance } = await getSettingsSafe();
   return (
-    <html lang="en" className={display.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         {/* Story images and videos come from Cloudinary: open that connection while the page is still loading. */}
         <link rel="preconnect" href="https://res.cloudinary.com" />
