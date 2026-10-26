@@ -1,4 +1,4 @@
-import { ArrowRightLeft, FileText, Hash, LayoutTemplate, Link2, ListTree, Palette, Search, Shapes, Shield, Trophy, User, Users } from "lucide-react";
+import { ArrowRightLeft, FileText, Flag, Hash, Landmark, LayoutTemplate, Link2, ListTree, MapPin, Palette, Search, Shapes, Shield, Trophy, User, Users } from "lucide-react";
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/ui";
 
@@ -22,6 +22,9 @@ const GROUPS = [
       { href: "/sc-control/website/players", label: "Players", text: "Profiles, photos and teams", icon: User },
       { href: "/sc-control/website/teams", label: "Teams", text: "Logos and descriptions", icon: Users },
       { href: "/sc-control/website/tournaments", label: "Tournaments", text: "Competitions and their teams", icon: Trophy },
+      { href: "/sc-control/website/politicians", label: "Politicians", text: "Leaders in Politics stories", icon: Landmark },
+      { href: "/sc-control/website/parties", label: "Parties", text: "Political parties", icon: Flag },
+      { href: "/sc-control/website/regions", label: "Regions", text: "States and regions", icon: MapPin },
       { href: "/sc-control/website/tags", label: "Tags", text: "Rename or remove tags", icon: Hash },
     ],
   },

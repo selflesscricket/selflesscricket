@@ -15,7 +15,7 @@ export default async function CategoriesAdminPage() {
   );
   return (
     <>
-      <AdminHeader title="Categories" description="The order here is the order in the site's category menu. Numbers show how many articles each has." />
+      <AdminHeader title="Categories" description="Each category is Cricket or Politics. The order here is the order on the site. Categories marked Hidden are old ones kept so their old links still redirect; they have no stories." />
       <EntityManager
         kind="categories"
         singular="Category"

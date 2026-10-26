@@ -28,7 +28,26 @@ type Item = Record<string, unknown> & { id: string; name: string; slug: string }
  * List + edit form for one kind of taxonomy (categories, players, teams…). Field definitions come from
  * the page, so every kind shares the same simple workflow.
  */
-export function EntityManager({ kind, singular, items, fields, publicPrefix, sortable = false, counts }: { kind: EntityKind; singular: string; items: Item[]; fields: EntityField[]; publicPrefix: string; sortable?: boolean; counts?: Record<string, number> }) {
+export function EntityManager({
+  kind,
+  singular,
+  items,
+  fields,
+  publicPrefix,
+  sortable = false,
+  counts,
+  fixed,
+}: {
+  kind: EntityKind;
+  singular: string;
+  items: Item[];
+  fields: EntityField[];
+  publicPrefix: string;
+  sortable?: boolean;
+  counts?: Record<string, number>;
+  /** Values saved with every entry, not shown in the form (e.g. tag_group for the Politicians page). */
+  fixed?: Record<string, unknown>;
+}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
@@ -59,33 +78,35 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
-      <div className="rounded-3xl bg-card shadow-card ring-1 ring-border/60">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 rounded-3xl bg-card shadow-card ring-1 ring-border/60">
         <div className="flex gap-2 border-b border-border p-3">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-subtle" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${items.length} ${singular.toLowerCase()}s…`} className="pl-9" aria-label="Search" />
           </div>
-          <Button onClick={() => open("new")}><Plus className="h-4 w-4" /> Add</Button>
+          <Button onClick={() => open("new")} className="shrink-0"><Plus className="h-4 w-4" /> Add</Button>
         </div>
         <ul className="divide-y divide-border">
           {list.map((item) => (
-            <li key={item.id} className={cn("flex items-center gap-2 px-3 py-2.5", editing !== "new" && editing?.id === item.id && "bg-brand-soft")}>
-              <button type="button" onClick={() => open(item)} className="min-w-0 flex-1 text-left">
+            // Phones: name on its own line, details and buttons wrap underneath. Wider screens: one row.
+            <li key={item.id} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2.5 sm:flex-nowrap", editing !== "new" && editing?.id === item.id && "bg-brand-soft")}>
+              <button type="button" onClick={() => open(item)} className="min-w-0 basis-full text-left sm:flex-1 sm:basis-auto">
                 <span className="block truncate font-medium">{item.name}</span>
                 <span className="block truncate text-xs text-muted">{publicPrefix}{item.slug}</span>
               </button>
+              {typeof item.article_type === "string" && <Badge tone={item.article_type === "politics" ? "brand" : "neutral"}>{item.article_type === "politics" ? "Politics" : "Cricket"}</Badge>}
               {item.active === false && <Badge>Hidden</Badge>}
               {counts && (
                 <span className="shrink-0 text-xs text-subtle tabular-nums" title="Stories linked to it">
                   {counts[item.id] ?? 0} {(counts[item.id] ?? 0) === 1 ? "story" : "stories"}
                 </span>
               )}
-              <Button variant="ghost" size="sm" onClick={() => open(item)} aria-label={`Edit ${item.name}`}>
+              <Button variant="ghost" size="sm" onClick={() => open(item)} aria-label={`Edit ${item.name}`} className="ml-auto sm:ml-0">
                 <Pencil className="h-3.5 w-3.5" /> Edit
               </Button>
               {sortable && !q && (
-                <span className="flex">
+                <span className="flex shrink-0">
                   <Button variant="ghost" size="sm" aria-label="Move up" disabled={pending} onClick={() => move(item.id, -1)}><ArrowUp className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="sm" aria-label="Move down" disabled={pending} onClick={() => move(item.id, 1)}><ArrowDown className="h-4 w-4" /></Button>
                 </span>
@@ -108,6 +129,7 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
             singular={singular}
             item={editing === "new" ? null : editing}
             fields={fields}
+            fixed={fixed}
             publicPrefix={publicPrefix}
             onDone={(saved) => {
               setEditing(null);
@@ -123,7 +145,7 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
   );
 }
 
-function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { kind: EntityKind; singular: string; item: Item | null; fields: EntityField[]; publicPrefix: string; onDone: (saved?: "updated" | "added" | "deleted") => void }) {
+function EntityForm({ kind, singular, item, fields, fixed, publicPrefix, onDone }: { kind: EntityKind; singular: string; item: Item | null; fields: EntityField[]; fixed?: Record<string, unknown>; publicPrefix: string; onDone: (saved?: "updated" | "added" | "deleted") => void }) {
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const v: Record<string, unknown> = { name: item?.name ?? "", slug: item?.slug ?? "" };
     for (const f of fields) v[f.name] = item?.[f.name] ?? (f.type === "checkbox" ? true : f.type === "multiselect" ? [] : f.type === "select" ? f.options?.[0]?.value ?? "" : "");
@@ -139,7 +161,7 @@ function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { ki
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const r = await saveEntityAction(kind, { ...values, id: item?.id });
+      const r = await saveEntityAction(kind, { ...values, ...fixed, id: item?.id });
       if (r.ok) onDone(item ? "updated" : "added");
       else setError(r.error);
     });
