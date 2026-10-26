@@ -1,5 +1,6 @@
 import "server-only";
 import { ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
+import { TAG_GROUPS, type TagGroup } from "@/lib/tag-groups";
 import { z } from "zod";
 import { cached, cachedAdmin } from "@/lib/cache";
 import { db } from "@/lib/supabase/server";
@@ -119,20 +120,25 @@ export async function editorArticle(id: string): Promise<EditorArticle | null> {
 
 /** Everything the editor's pickers need, in one round trip per table (cached until taxonomy changes). */
 async function editorOptionsUncached() {
-  const [categories, players, teams, tournaments, tags] = await Promise.all([
-    db().from("categories").select("id, name, article_type").order("sort_order").order("name"),
+  const [categories, players, teams, tournaments, tagsWithGroups] = await Promise.all([
+    db().from("categories").select("id, name, article_type").eq("active", true).order("sort_order").order("name"),
     db().from("players").select("id, name").order("name"),
     db().from("teams").select("id, name").order("name"),
     db().from("tournaments").select("id, name").order("name"),
-    db().from("tags").select("name").order("name").limit(500),
+    db().from("tags").select("name, tag_group").order("name").limit(1000),
   ]);
+  const tags = tagsWithGroups.error ? await db().from("tags").select("name").order("name").limit(1000) : tagsWithGroups;
   type O = { id: string; name: string };
   return {
     categories: ((categories.data ?? []) as (O & { article_type?: string | null })[]).map((c) => ({ ...c, article_type: (c.article_type === "politics" ? "politics" : "cricket") as ArticleType })),
     players: (players.data ?? []) as O[],
     teams: (teams.data ?? []) as O[],
     tournaments: (tournaments.data ?? []) as O[],
-    tags: ((tags.data ?? []) as { name: string }[]).map((t) => t.name),
+    // Plain tags, and tags grouped as politicians / parties / regions (empty until the tag-group migration runs).
+    tags: ((tags.data ?? []) as { name: string; tag_group?: string | null }[]).filter((t) => !t.tag_group).map((t) => t.name),
+    tagGroups: Object.fromEntries(
+      TAG_GROUPS.map((g) => [g, ((tags.data ?? []) as { name: string; tag_group?: string | null }[]).filter((t) => t.tag_group === g).map((t) => t.name)]),
+    ) as Record<TagGroup, string[]>,
   };
 }
 export const editorOptions = cached(editorOptionsUncached, "admin:editor-options", 600);

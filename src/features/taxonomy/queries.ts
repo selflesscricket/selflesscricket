@@ -205,3 +205,17 @@ export const trendingTopics = cached(trendingTopicsUncached, "tax:trendingTopics
 export const archiveYears = cached(archiveYearsUncached, "tax:archiveYears");
 
 export const searchEntities = cached(searchEntitiesUncached, "tax:searchEntities");
+
+export type TagGroup = "politician" | "party" | "region";
+
+/** Tags marked as politicians, parties or regions (Admin → Website → Tags), for the Browse pages. */
+export const tagsInGroup = cachedTag(
+  async (group: TagGroup): Promise<{ id: string; name: string; slug: string }[]> => {
+    const { data, error } = await db().from("tags").select("id, name, slug").eq("tag_group", group).order("name");
+    // Before the tag-group migration runs the column doesn't exist yet: show the empty state, not an error.
+    if (error) return [];
+    return (data ?? []) as { id: string; name: string; slug: string }[];
+  },
+  "tax:tagsInGroup",
+  TAXONOMY_TAG,
+);

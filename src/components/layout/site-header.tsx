@@ -1,17 +1,17 @@
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";
 import { activeCategories, categoriesOfType } from "@/features/taxonomy/queries";
+import { resolveMenus } from "@/lib/navigation";
 import { SiteNav } from "./site-nav";
 
-export async function SiteHeader({ social, navigation }: { social: Settings["social"]; navigation: Settings["navigation"] }) {
-  // The Categories menu lists Cricket categories; Politics has its own link.
-  const categories = categoriesOfType(await activeCategories().catch(() => []), "cricket");
+export async function SiteHeader({ social }: { social: Settings["social"] }) {
+  const all = await activeCategories().catch(() => []);
   return (
     <SiteNav
-      categories={categories.map((c) => ({ href: `/category/${c.slug}`, label: c.name }))}
+      menus={resolveMenus(all.map((c) => c.slug))}
+      // Search suggestions list both Cricket and Politics categories.
+      categories={[...categoriesOfType(all, "cricket"), ...categoriesOfType(all, "politics")].map((c) => ({ href: `/category/${c.slug}`, label: c.name, type: c.article_type ?? "cricket" }))}
       socials={socialLinks(social).map((s) => ({ href: s.href, label: s.label, key: s.key }))}
-      browse={navigation.browse}
-      headerLinks={navigation.headerLinks}
     />
   );
 }

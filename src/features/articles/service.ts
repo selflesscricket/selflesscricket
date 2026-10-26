@@ -3,6 +3,7 @@ import { refreshAdmin, refreshArticles, refreshTaxonomy } from "@/lib/cache";
 import { audit, type Admin } from "@/lib/auth/session";
 import { ARTICLE_TYPE_LABELS, isArticleType, type ArticleType } from "@/lib/article-types";
 import { sanitizeArticleHtml } from "@/lib/sanitize";
+import { TAG_GROUPS, type TagGroup } from "@/lib/tag-groups";
 import { db, must } from "@/lib/supabase/server";
 import { countWords, htmlToText, readingMinutes, slugify, truncate } from "@/lib/utils";
 import { articleInputSchema, publishProblems, type ArticleInput } from "./schema";
@@ -51,6 +52,19 @@ async function ensureEntities(table: "players" | "teams" | "tournaments", names:
   // A clash with a player created at the same moment is fine: the unique slug keeps one, and we read it back.
   if (missing.length) await db().from(table).insert(missing.map(([slug, name]) => ({ slug, name })));
   return (missing.length ? await find() : existing).map(({ id, name }) => ({ id, name }));
+}
+
+/** Marks tags as politicians, parties or regions. Returns how many groups had names (0 = nothing to do). */
+async function groupTags(groups: Record<TagGroup, string[]>): Promise<number> {
+  let n = 0;
+  for (const g of TAG_GROUPS) {
+    const slugs = [...new Set(groups[g].map((name) => slugify(name)).filter(Boolean))];
+    if (!slugs.length) continue;
+    n++;
+    // Ignored if the tag-group migration hasn't run yet (the tags are still linked as plain tags).
+    await db().from("tags").update({ tag_group: g }).in("slug", slugs);
+  }
+  return n;
 }
 
 async function replaceLinks(articleId: string, table: string, column: string, ids: string[]) {
@@ -195,7 +209,7 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
     replaceLinks(saved.id, "article_players", "player_id", withNew(input.playerIds, players)),
     replaceLinks(saved.id, "article_teams", "team_id", withNew(input.teamIds, teams)),
     replaceLinks(saved.id, "article_tournaments", "tournament_id", withNew(input.tournamentIds, tournaments)),
-    tagIds(input.tagNames).then((ids) => replaceLinks(saved.id, "article_tags", "tag_id", ids)),
+    tagIds([...input.tagNames, ...TAG_GROUPS.flatMap((g) => input.tagGroups[g])]).then((ids) => replaceLinks(saved.id, "article_tags", "tag_id", ids)),
   ]);
 
   // A live story whose slug changed keeps working at its old URL.
@@ -212,8 +226,10 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   // Drafts aren't public, so a draft-to-draft save only refreshes the panel.
   if (status !== "draft" || existing?.status !== "draft" || anyNew) refreshArticles(saved.slug, existing?.slug);
   else refreshAdmin();
-  // New players, teams and tournaments also appear in their lists, pickers and menus.
-  if (anyNew) refreshTaxonomy();
+  // Politicians, parties and regions: put their tags in the right Browse group.
+  const grouped = await groupTags(input.tagGroups);
+  // New players, teams, tournaments and grouped tags also appear in their lists, pickers and menus.
+  if (anyNew || grouped) refreshTaxonomy();
   return { ok: true, id: saved.id, slug: saved.slug, status: saved.status, publishedAt: saved.published_at, updatedAt: saved.updated_at, created };
 }
 

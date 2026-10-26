@@ -58,6 +58,13 @@ export const settingsSchemas = {
     privacyUpdated: z.string().default(""),
     /** Plain text: "## " starts a heading, "- " a bullet, blank lines separate paragraphs. */
     privacyBody: z.string().default(""),
+    /** Terms of Use and Copyright pages: same plain-text format. Placeholders until the site owner writes them. */
+    termsBody: z.string().default(
+      "These Terms of Use are being prepared by Selfless Cricket and will be published here soon.\n\nUntil then, if you have any question about using this website, please contact us using the details below.",
+    ),
+    copyrightBody: z.string().default(
+      "All articles, images, videos, logos and other content on this website belong to Selfless Cricket or to their respective owners, unless stated otherwise.\n\nPlease don't copy or republish our content without permission. If you believe something on this site uses your work without permission, contact us using the details below and we'll look into it.",
+    ),
   }),
   /** Menu and footer links: editable in Admin → Website → Menus & links. */
   navigation: z.object({

@@ -22,7 +22,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const filters = parseFilters(await searchParams);
   const q = filters.q ?? "";
   const entities = q.length >= 2 ? await searchEntities(q) : null;
-  const title = q ? `“${q}”` : filters.sort === "trending" ? "Trending now" : "Discover stories";
+  const title = q ? `“${q}”` : filters.sort === "trending" ? "Trending now" : "Latest news";
   return (
     <>
       <PageHeader eyebrow={q ? "Search results" : "Explore"} title={title}>

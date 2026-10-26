@@ -7,7 +7,8 @@ import type { PickedMedia } from "@/components/admin/media/media-field";
 import { MediaPicker } from "@/components/admin/media/media-picker";
 import { Notice, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
+import { MultiSelect } from "@/components/admin/editor/multi-select";
 import {
   createArticleFromPostAction,
   fetchSinglePostAction,
@@ -21,7 +22,9 @@ import {
   type XTokenStatus,
 } from "@/features/x-import/actions";
 import type { StoredPost } from "@/features/x-import/service";
+import type { ImportDetails } from "@/features/x-import/actions";
 import { ARTICLE_TYPE_LABELS, ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
+import { emptyGroups, TAG_GROUP_FIELDS, type GroupedTags, type TagGroup } from "@/lib/tag-groups";
 import { cn, formatDate, relativeTime } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/confirm";
 
@@ -98,7 +101,43 @@ function TypeAndCategory({
     </>
   );
 }
-type Props = { account: string; token: XTokenStatus; categories: Category[]; defaultCategoryId: string; storePosts: boolean; checkedAt: string | null; moreOlder: boolean };
+type Pickers = { players: { id: string; name: string }[]; teams: { id: string; name: string }[]; tagGroups: Record<TagGroup, string[]> };
+type Props = { account: string; token: XTokenStatus; categories: Category[]; pickers: Pickers; defaultCategoryId: string; storePosts: boolean; checkedAt: string | null; moreOlder: boolean };
+
+type Details = { players: string[]; teams: string[]; tagGroups: GroupedTags };
+const emptyDetails = (): Details => ({ players: [], teams: [], tagGroups: emptyGroups() });
+const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+/** Picked values are ids; typed values are names of new players/teams, created on import. Only the chosen type's fields are sent. */
+const detailsPayload = (d: Details, type: ArticleType): ImportDetails =>
+  type === "cricket"
+    ? { playerIds: d.players.filter(isUuid), newPlayerNames: d.players.filter((v) => !isUuid(v)), teamIds: d.teams.filter(isUuid), newTeamNames: d.teams.filter((v) => !isUuid(v)) }
+    : { tagGroups: d.tagGroups };
+
+/** The story's key details, like in the editor: players and teams for Cricket; politicians, parties and region for Politics. */
+function DetailsFields({ type, value, onChange, pickers }: { type: ArticleType; value: Details; onChange: (d: Details) => void; pickers: Pickers }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {type === "cricket" ? (
+        <>
+          <Field label="Players"><MultiSelect creatable options={pickers.players} value={value.players} onChange={(v) => onChange({ ...value, players: v })} placeholder="Search or add players" /></Field>
+          <Field label="Teams"><MultiSelect creatable options={pickers.teams} value={value.teams} onChange={(v) => onChange({ ...value, teams: v })} placeholder="Search or add teams" /></Field>
+        </>
+      ) : (
+        TAG_GROUP_FIELDS.map((f) => (
+          <Field key={f.group} label={f.label}>
+            <MultiSelect
+              creatable
+              options={(pickers.tagGroups?.[f.group] ?? []).map((t) => ({ id: t, name: t }))}
+              value={value.tagGroups[f.group]}
+              onChange={(v) => onChange({ ...value, tagGroups: { ...value.tagGroups, [f.group]: v } })}
+              placeholder={f.placeholder}
+            />
+          </Field>
+        ))
+      )}
+    </div>
+  );
+}
 
 /** Two simple ways in: posts from your saved account (fetched automatically), or one post by link. */
 export function ImportX(props: Props) {
@@ -109,7 +148,7 @@ export function ImportX(props: Props) {
     <div className="space-y-5">
       <AccountCard account={account} onChange={setAccount} token={token} onToken={setToken} />
       {account && apiConnected && <PostPicker key={`${account}-${token.last4}`} {...props} account={account} />}
-      <SinglePost categories={props.categories} defaultCategoryId={props.defaultCategoryId} storePosts={props.storePosts} />
+      <SinglePost categories={props.categories} pickers={props.pickers} defaultCategoryId={props.defaultCategoryId} storePosts={props.storePosts} />
     </div>
   );
 }
@@ -247,7 +286,7 @@ function TokenField({ token, onToken }: { token: XTokenStatus; onToken: (t: XTok
   );
 }
 
-function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: initialChecked, moreOlder: initialOlder }: Props) {
+function PostPicker({ categories, pickers, defaultCategoryId, storePosts, checkedAt: initialChecked, moreOlder: initialOlder }: Props) {
   const [tab, setTab] = useState<"available" | "imported">("available");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -256,6 +295,7 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
   const [categoryId, setCategoryId] = useState(defaultCategoryId || "");
   const [articleType, setArticleType] = useState<ArticleType>(() => typeFor(categories, defaultCategoryId));
   const [cover, setCover] = useState<PickedMedia | null>(null);
+  const [details, setDetails] = useState<Details>(emptyDetails);
   const [checkedAt, setCheckedAt] = useState(initialChecked);
   const [moreOlder, setMoreOlder] = useState(initialOlder);
   const [syncing, setSyncing] = useState(false);
@@ -325,7 +365,7 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
     for (let i = 0; i < selected.length; i += BATCH) {
       setProgress(`${publish ? "Publishing" : "Saving"} ${Math.min(i + BATCH, selected.length)} of ${selected.length}…`);
       const ids = selected.slice(i, i + BATCH);
-      const res = await importPostsAction({ postIds: ids, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null, publish }).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
+      const res = await importPostsAction({ postIds: ids, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null, details: detailsPayload(details, articleType), publish }).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
       if (!res.ok) {
         failed += ids.length;
         firstError ||= res.error;
@@ -407,12 +447,16 @@ function PostPicker({ categories, defaultCategoryId, storePosts, checkedAt: init
 
       {/* Appears once posts are ticked: pick a category, then publish. */}
       {selected.length > 0 && (
-        <div className="sticky bottom-20 z-10 mt-4 flex flex-col gap-2 rounded-3xl bg-ink p-3 text-white shadow-2xl sm:flex-row sm:items-center lg:bottom-4">
+        <div className="sticky bottom-20 z-10 mt-4 flex flex-col gap-2 rounded-3xl bg-ink p-3 text-white shadow-2xl sm:flex-row sm:flex-wrap sm:items-center lg:bottom-4">
           <span className="px-2 text-sm font-bold">{progress ?? `${selected.length} selected`}</span>
           <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
             <TypeAndCategory dark categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
             <CoverPicker dark value={cover} onChange={setCover} />
           </div>
+          <details className="w-full rounded-2xl bg-card p-3 text-fg sm:order-last sm:basis-full">
+            <summary className="cursor-pointer text-sm font-bold">Details for these posts (optional): {articleType === "cricket" ? "players, teams" : "politicians, parties, region"}</summary>
+            <div className="mt-3"><DetailsFields type={articleType} value={details} onChange={setDetails} pickers={pickers} /></div>
+          </details>
           <div className="flex gap-2">
             <Button variant="glass" className="flex-1" onClick={() => run(false)} disabled={busy}>Save as drafts</Button>
             <Button className="flex-1" onClick={() => run(true)} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
@@ -465,12 +509,13 @@ function PostCard({ post, selectable, checked, onToggle }: { post: StoredPost; s
 
 type Fetched = { post: StoredPost; existingArticleId: string | null };
 
-function SinglePost({ categories, defaultCategoryId, storePosts }: { categories: Category[]; defaultCategoryId: string; storePosts: boolean }) {
+function SinglePost({ categories, pickers, defaultCategoryId, storePosts }: { categories: Category[]; pickers: Pickers; defaultCategoryId: string; storePosts: boolean }) {
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<Fetched | null>(null);
   const [categoryId, setCategoryId] = useState(defaultCategoryId || "");
   const [articleType, setArticleType] = useState<ArticleType>(() => typeFor(categories, defaultCategoryId));
   const [cover, setCover] = useState<PickedMedia | null>(null);
+  const [details, setDetails] = useState<Details>(emptyDetails);
   const [created, setCreated] = useState<{ id: string; published: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -488,7 +533,7 @@ function SinglePost({ categories, defaultCategoryId, storePosts }: { categories:
     start(async () => {
       if (!result) return;
       setError(null);
-      const res = await createArticleFromPostAction({ postId: result.post.id, publish, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection and try again." }));
+      const res = await createArticleFromPostAction({ postId: result.post.id, publish, articleType, categoryId: categoryId || null, coverMediaId: cover?.id ?? null, details: detailsPayload(details, articleType) }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection and try again." }));
       if (res.ok) setCreated({ id: res.articleId, published: publish });
       else setError(res.error);
     });
@@ -525,11 +570,16 @@ function SinglePost({ categories, defaultCategoryId, storePosts }: { categories:
               </span>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <TypeAndCategory categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
-              <CoverPicker value={cover} onChange={setCover} />
-              <Button variant="secondary" onClick={() => create(false)} disabled={pending}>Save as draft</Button>
-              <Button onClick={() => create(true)} disabled={pending || !categoryId}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
+            <div className="space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <TypeAndCategory categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
+                <CoverPicker value={cover} onChange={setCover} />
+              </div>
+              <DetailsFields type={articleType} value={details} onChange={setDetails} pickers={pickers} />
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button variant="secondary" onClick={() => create(false)} disabled={pending}>Save as draft</Button>
+                <Button onClick={() => create(true)} disabled={pending || !categoryId}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
+              </div>
             </div>
           )}
         </div>

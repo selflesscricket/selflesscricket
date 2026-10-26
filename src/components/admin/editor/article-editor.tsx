@@ -11,6 +11,7 @@ import { duplicateArticleAction, saveArticleAction } from "@/features/articles/a
 import type { EditorArticle, EditorOptions } from "@/features/articles/admin-queries";
 import type { ArticleInput, ArticleIntent } from "@/features/articles/schema";
 import { ARTICLE_TYPE_LABELS, ARTICLE_TYPES, type ArticleType } from "@/lib/article-types";
+import { emptyGroups, TAG_GROUP_FIELDS, TAG_GROUPS, type GroupedTags } from "@/lib/tag-groups";
 import { cn, countWords, formatDateTime, htmlToText, readingMinutes, relativeTime, slugify } from "@/lib/utils";
 import { FORMATS, STORY_TYPES } from "@/types/content";
 import { MultiSelect } from "./multi-select";
@@ -28,6 +29,8 @@ type Form = {
   primaryCategoryId: string;
   categoryIds: string[];
   tagNames: string[];
+  /** Politicians / parties / regions (tag names in a Browse group). */
+  tagGroups: GroupedTags;
   playerIds: string[];
   teamIds: string[];
   tournamentIds: string[];
@@ -44,7 +47,10 @@ type Form = {
   commentsEnabled: boolean;
 };
 
-function initialForm(a: EditorArticle | null): Form {
+function initialForm(a: EditorArticle | null, options?: EditorOptions): Form {
+  // An article's tags are split into plain tags and politicians / parties / regions.
+  const groupOf = (name: string) => TAG_GROUPS.find((g) => options?.tagGroups?.[g]?.includes(name));
+  const allTags = a?.tagNames ?? [];
   return {
     title: a?.title ?? "",
     subtitle: a?.subtitle ?? "",
@@ -57,7 +63,8 @@ function initialForm(a: EditorArticle | null): Form {
     primaryCategoryId: a?.primary_category_id ?? "",
     // Extra categories from the old site are preserved, though the editor only asks for one.
     categoryIds: (a?.categoryIds ?? []).filter((id) => id !== a?.primary_category_id),
-    tagNames: a?.tagNames ?? [],
+    tagNames: allTags.filter((t) => !groupOf(t)),
+    tagGroups: Object.fromEntries(TAG_GROUPS.map((g) => [g, allTags.filter((t) => groupOf(t) === g)])) as GroupedTags,
     playerIds: a?.playerIds ?? [],
     teamIds: a?.teamIds ?? [],
     tournamentIds: a?.tournamentIds ?? [],
@@ -93,7 +100,7 @@ const toLocalInput = (iso: string | null) => {
  * The only buttons are in the bar pinned to the bottom of the screen; Publish is always the last one.
  */
 export function ArticleEditor({ article, options }: { article: EditorArticle | null; options: EditorOptions }) {
-  const [form, setForm] = useState<Form>(() => initialForm(article));
+  const [form, setForm] = useState<Form>(() => initialForm(article, options));
   const [id, setId] = useState(article?.id);
   const [status, setStatus] = useState(article?.status ?? "draft");
   const [publishedAt, setPublishedAt] = useState(article?.published_at ?? null);
@@ -126,7 +133,8 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
       if (!raw) return;
       const backup = JSON.parse(raw) as { form: Form; at: number };
       if (backup.at <= (article?.updated_at ? Date.parse(article.updated_at) : 0)) return;
-      setForm(backup.form);
+      // Backups from before a field existed get its default.
+      setForm({ ...initialForm(article, options), ...backup.form, tagGroups: backup.form.tagGroups ?? emptyGroups() });
       setDirty(true);
       setBodyKey((k) => k + 1);
       setMessage({ tone: "success", text: "We restored the changes you hadn't saved yet. Save or publish to keep them." });
@@ -200,6 +208,8 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           primaryCategoryId: form.primaryCategoryId || null,
           categoryIds: form.categoryIds,
           tagNames: form.tagNames,
+          // Always sent (fields are only shown for Politics), so no grouped tag is ever dropped from a story.
+          tagGroups: form.tagGroups,
           // Typed names (not ids) are new players/teams/tournaments, created on save.
           playerIds: form.playerIds.filter(isUuid),
           newPlayerNames: form.playerIds.filter((v) => !isUuid(v)),
@@ -455,6 +465,18 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
                 <Field label="Tournaments"><MultiSelect creatable options={tournamentOptions} value={form.tournamentIds} onChange={(v) => set("tournamentIds", v)} placeholder="Search or add tournaments" /></Field>
               </>
             )}
+            {form.articleType === "politics" &&
+              TAG_GROUP_FIELDS.map((f) => (
+                <Field key={f.group} label={f.label} hint={f.group === "politician" ? "Not in a list? Type the name and press Enter: it's added when you save." : undefined}>
+                  <MultiSelect
+                    creatable
+                    options={(options.tagGroups?.[f.group] ?? []).map((t) => ({ id: t, name: t }))}
+                    value={form.tagGroups[f.group]}
+                    onChange={(v) => set("tagGroups", { ...form.tagGroups, [f.group]: v })}
+                    placeholder={f.placeholder}
+                  />
+                </Field>
+              ))}
             <Field label="Tags" hint="Press Enter to add a new tag.">
               <MultiSelect creatable options={options.tags.map((t) => ({ id: t, name: t }))} value={form.tagNames} onChange={(v) => set("tagNames", v)} placeholder="Add tags" />
             </Field>

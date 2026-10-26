@@ -101,6 +101,17 @@ export function ContentForm({ initial }: { initial: Content }) {
         </Field>
       </Panel>
 
+      <Panel title="Terms of Use and Copyright" description='Shown on /terms and /copyright. Same format as the privacy policy below.'>
+        <div className="space-y-4">
+          <Field label="Terms of Use" htmlFor="termsBody">
+            <Textarea id="termsBody" value={c.termsBody} onChange={(e) => set("termsBody", e.target.value)} rows={10} className="font-mono text-sm" />
+          </Field>
+          <Field label="Copyright" htmlFor="copyrightBody">
+            <Textarea id="copyrightBody" value={c.copyrightBody} onChange={(e) => set("copyrightBody", e.target.value)} rows={6} className="font-mono text-sm" />
+          </Field>
+        </div>
+      </Panel>
+
       <Panel title="Privacy policy" description='Start a line with "## " for a heading and "- " for a bullet point. Leave an empty line between paragraphs.'>
         <div className="space-y-4">
           <Field label="Last updated" htmlFor="privacyUpdated">

@@ -64,12 +64,24 @@ export async function listPostsAction(opts: { q?: string; status?: string; page?
   return { ...list, stats };
 }
 
+/** Players/teams (Cricket) or politicians/parties/regions (Politics) chosen while importing. Names = new entries. */
+const names = (max: number) => z.array(z.string().trim().min(1).max(80)).max(max).default([]);
+const importDetailsSchema = z.object({
+  playerIds: z.array(z.string().uuid()).max(30).default([]),
+  newPlayerNames: names(10),
+  teamIds: z.array(z.string().uuid()).max(20).default([]),
+  newTeamNames: names(10),
+  tagGroups: z.object({ politician: names(15), party: names(10), region: names(10) }).default({ politician: [], party: [], region: [] }),
+});
+export type ImportDetails = z.input<typeof importDetailsSchema>;
+
 const importSchema = z.object({
   postIds: z.array(z.string().regex(/^\d{5,25}$/)).min(1).max(10),
   articleType: z.enum(ARTICLE_TYPES).optional(),
   categoryId: z.string().uuid().nullable().optional(),
   /** Optional cover chosen in the panel; otherwise the post's own photo/thumbnail is used. */
   coverMediaId: z.string().uuid().nullable().optional(),
+  details: importDetailsSchema.optional(),
   publish: z.boolean().default(false),
 });
 
@@ -95,14 +107,15 @@ export async function fetchSinglePostAction(url: string): Promise<{ ok: true; po
 }
 
 /** One post → one article, published or saved as a draft. */
-export async function createArticleFromPostAction(input: { postId: string; publish: boolean; articleType?: ArticleType; categoryId?: string | null; coverMediaId?: string | null }): Promise<{ ok: true; articleId: string } | Fail> {
+export async function createArticleFromPostAction(input: { postId: string; publish: boolean; articleType?: ArticleType; categoryId?: string | null; coverMediaId?: string | null; details?: ImportDetails }): Promise<{ ok: true; articleId: string } | Fail> {
   const admin = await requireAdmin();
   const coverMediaId = z.string().uuid().nullable().optional().parse(input.coverMediaId);
+  const details = importDetailsSchema.optional().parse(input.details);
   const articleType = z.enum(ARTICLE_TYPES).optional().parse(input.articleType);
   const postId = z.string().regex(/^\d+$/).parse(input.postId);
   if (input.publish && !input.categoryId) return { ok: false, error: "Pick a category to publish." };
   if (input.categoryId) await saveXImportAction({ defaultCategoryId: input.categoryId });
-  const [result] = await importPosts(admin, [postId], { publish: input.publish, articleType, categoryId: input.categoryId ?? null, coverMediaId: coverMediaId ?? null, mode: "article" });
+  const [result] = await importPosts(admin, [postId], { publish: input.publish, articleType, categoryId: input.categoryId ?? null, coverMediaId: coverMediaId ?? null, details, mode: "article" });
   if (!result?.articleId) return { ok: false, error: result?.message ?? "Could not create the article." };
   return { ok: true, articleId: result.articleId };
 }

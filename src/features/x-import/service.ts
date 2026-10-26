@@ -200,7 +200,15 @@ export type ImportOutcome = { id: string; status: "imported" | "skipped" | "fail
 export async function importPosts(
   admin: Admin,
   postIds: string[],
-  opts: { articleType?: ArticleType; categoryId?: string | null; coverMediaId?: string | null; publish: boolean; mode: "article" | "embed" },
+  opts: {
+    articleType?: ArticleType;
+    categoryId?: string | null;
+    coverMediaId?: string | null;
+    /** Players/teams or politicians/parties/regions chosen in the panel (same for every post in the batch). */
+    details?: { playerIds?: string[]; newPlayerNames?: string[]; teamIds?: string[]; newTeamNames?: string[]; tagGroups?: Partial<Record<"politician" | "party" | "region", string[]>> };
+    publish: boolean;
+    mode: "article" | "embed";
+  },
 ): Promise<ImportOutcome[]> {
   const { xImport } = await getSettings();
   const embedOnly = !xImport.storePosts;
@@ -233,6 +241,11 @@ export async function importPosts(
         // Checked against the category in saveArticle: a mismatch fails the import instead of saving it.
         articleType: opts.articleType,
         primaryCategoryId: opts.categoryId ?? null,
+        playerIds: opts.details?.playerIds ?? [],
+        newPlayerNames: opts.details?.newPlayerNames ?? [],
+        teamIds: opts.details?.teamIds ?? [],
+        newTeamNames: opts.details?.newTeamNames ?? [],
+        tagGroups: { politician: [], party: [], region: [], ...opts.details?.tagGroups },
         heroMediaId: heroId,
         sourceUrl: post.url,
         sourceXPostId: post.id,

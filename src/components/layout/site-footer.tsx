@@ -3,13 +3,13 @@ import Link from "next/link";
 import { Wordmark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";
-import { cn } from "@/lib/utils";
+import { FOOTER_COLUMNS } from "@/lib/navigation";
 import { CricketPattern } from "./cricket-pattern";
 
 type L = { href: string; label: string };
 
 /** Always-dark footer, links grouped by purpose. */
-export function SiteFooter({ social, categories, politics = [], content, navigation }: { social: Settings["social"]; categories: L[]; politics?: L[]; content: Settings["content"]; navigation: Settings["navigation"] }) {
+export function SiteFooter({ social, content }: { social: Settings["social"]; content: Settings["content"] }) {
   const socials = socialLinks(social);
   return (
     <footer className="relative mt-14 overflow-hidden bg-ink text-white sm:mt-16">
@@ -47,12 +47,11 @@ export function SiteFooter({ social, categories, politics = [], content, navigat
         </div>
 
         {/* Link columns get the full width, so category names fit on one line. */}
-        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-[1fr_1.35fr_1.6fr_1fr_1fr] lg:gap-x-8">
-          {/* Link groups come from Admin → Website → Menus & links; categories are listed automatically. */}
-          {navigation.footer.slice(0, 1).map((g) => <Col key={g.title} title={g.title} links={g.links.map((l) => ({ href: l.href, label: l.label }))} />)}
-          <Col wide title="Cricket" links={categories} />
-          <Col wide title="Politics" links={politics.length ? [...politics, { href: "/politics", label: "All Politics" }] : []} />
-          {navigation.footer.slice(1).map((g) => <Col key={g.title} title={g.title} links={g.links.map((l) => ({ href: l.href, label: l.label }))} />)}
+        {/* Explore · Company · Legal (src/lib/navigation.ts). */}
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:max-w-3xl">
+          {FOOTER_COLUMNS.map((g) => (
+            <Col key={g.title} title={g.title} links={g.links} />
+          ))}
         </div>
         <div className="mt-8 flex flex-col-reverse items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Selfless Cricket. All rights reserved.</p>
@@ -65,24 +64,14 @@ export function SiteFooter({ social, categories, politics = [], content, navigat
   );
 }
 
-/** A link column. `wide` (category lists): full width as chips on phones, so long names never wrap. */
-function Col({ title, links, wide = false }: { title: string; links: L[]; wide?: boolean }) {
-  if (!links.length) return null;
+function Col({ title, links }: { title: string; links: L[] }) {
   return (
-    <div className={cn(wide && "order-last col-span-2 sm:order-none sm:col-span-1")}>
+    <div>
       <h2 className="mb-3.5 text-[0.75rem] leading-none font-bold tracking-[0.2em] text-white/40 uppercase">{title}</h2>
-      <ul className={cn("text-sm leading-snug", wide ? "flex flex-wrap gap-2 sm:block sm:space-y-2.5" : "space-y-2.5")}>
+      <ul className="space-y-2.5 text-sm leading-snug">
         {links.map((l) => (
           <li key={l.href}>
-            <Link
-              href={l.href}
-              className={cn(
-                "text-white/75 transition hover:text-white",
-                wide && "inline-flex rounded-full bg-white/[0.06] px-3 py-1.5 ring-1 ring-white/10 sm:rounded-none sm:bg-transparent sm:p-0 sm:ring-0",
-              )}
-            >
-              {l.label}
-            </Link>
+            <Link href={l.href} className="rounded text-white/75 transition hover:text-white focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none">{l.label}</Link>
           </li>
         ))}
       </ul>

@@ -3,6 +3,7 @@ import { XModeToggle } from "@/components/admin/x-mode-toggle";
 import { accountStatusAction, xTokenStatus } from "@/features/x-import/actions";
 import { getSettings } from "@/features/settings/queries";
 import { activeCategories } from "@/features/taxonomy/queries";
+import { editorOptions } from "@/features/articles/admin-queries";
 import { ImportX } from "./import-x";
 
 export const metadata = { title: "Post from X" };
@@ -10,7 +11,7 @@ export const metadata = { title: "Post from X" };
 export const maxDuration = 60;
 
 export default async function ImportXPage() {
-  const [{ xImport }, categories, status, token] = await Promise.all([getSettings(), activeCategories(), accountStatusAction(), xTokenStatus()]);
+  const [{ xImport }, categories, status, token, options] = await Promise.all([getSettings(), activeCategories(), accountStatusAction(), xTokenStatus(), editorOptions()]);
   return (
     <>
       <AdminHeader title="Post from X" description="Pick posts from your X account and publish them as stories." />
@@ -21,6 +22,7 @@ export default async function ImportXPage() {
         account={xImport.account}
         token={token}
         categories={categories.map((c) => ({ id: c.id, name: c.name, article_type: c.article_type ?? "cricket" }))}
+        pickers={{ players: options.players, teams: options.teams, tagGroups: options.tagGroups }}
         defaultCategoryId={xImport.defaultCategoryId}
         storePosts={xImport.storePosts}
         checkedAt={status.checkedAt}

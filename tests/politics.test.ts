@@ -138,4 +138,21 @@ describe("Import from X passes the chosen type", async () => {
     expect(bad.status).toBe("failed");
     expect(fake.db.tables.articles).toHaveLength(1);
   }, 60_000);
+
+  it("politicians, parties and regions chosen in Post from X become grouped tags on the story", async () => {
+    const { importPosts } = await import("@/features/x-import/service");
+    fake.db.tables.x_posts = [{ id: "1234567892", url: "https://x.com/a/status/1234567892", text: "Rally in Lucknow today", posted_at: null, media: [] }];
+    fake.db.tables.tags = [];
+    const [r] = await importPosts(admin, ["1234567892"], {
+      articleType: "politics",
+      categoryId: POLITICS,
+      publish: true,
+      mode: "article",
+      details: { tagGroups: { politician: ["Yogi Adityanath"], party: ["BJP"], region: ["Uttar Pradesh"] } },
+    });
+    expect(r.status).toBe("imported");
+    const groups = Object.fromEntries(fake.db.tables.tags.map((t) => [t.slug, t.tag_group]));
+    expect(groups).toMatchObject({ "yogi-adityanath": "politician", bjp: "party", "uttar-pradesh": "region" });
+    expect(fake.db.tables.article_tags).toHaveLength(3);
+  }, 60_000);
 });

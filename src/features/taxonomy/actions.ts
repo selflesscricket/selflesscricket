@@ -25,7 +25,8 @@ const base = { id: z.string().uuid().optional(), name: z.string().trim().min(1, 
 
 const SCHEMAS = {
   categories: z.object({ ...base, article_type: z.enum(ARTICLE_TYPES).default("cricket"), description: text(400), seo_title: text(70), seo_description: text(170), sort_order: z.number().int().min(0).max(9999).optional(), active: z.boolean().default(true) }),
-  tags: z.object(base),
+  // Politicians, parties and regions are tags in a group (Browse menu); "" means a plain tag.
+  tags: z.object({ ...base, tag_group: z.enum(["politician", "party", "region"]).nullable().optional().or(z.literal("").transform(() => null)) }),
   players: z.object({ ...base, role: text(60), batting_style: text(60), bowling_style: text(60), bio: text(2000), photo_id: uuidOrNull, team_id: uuidOrNull }),
   teams: z.object({ ...base, short_name: text(10), kind: z.enum(["international", "franchise", "domestic"]), description: text(2000), logo_id: uuidOrNull }),
   tournaments: z.object({ ...base, description: text(2000), cricket_format: z.enum(["test", "odi", "t20"]).optional().nullable().or(z.literal("").transform(() => null)), logo_id: uuidOrNull, team_ids: z.array(z.string().uuid()).max(40).default([]) }),

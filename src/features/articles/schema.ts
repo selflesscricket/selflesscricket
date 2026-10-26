@@ -40,6 +40,14 @@ export const articleInputSchema = z.object({
   primaryCategoryId: uuid.optional().nullable(),
   categoryIds: z.array(uuid).max(10).default([]),
   tagNames: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  /** Politicians / parties / regions: tag names that also get their Browse group (they're linked like tags). */
+  tagGroups: z
+    .object({
+      politician: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
+      party: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+      region: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+    })
+    .default({ politician: [], party: [], region: [] }),
   playerIds: z.array(uuid).max(30).default([]),
   /** Players, teams and tournaments typed in the editor that aren't in the lists yet: created on save. */
   newPlayerNames: z.array(z.string().trim().min(2, "Names need at least 2 letters.").max(80)).max(10).default([]),

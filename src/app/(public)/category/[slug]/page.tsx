@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Container, PageHeader } from "@/components/articles/bits";
 import { ArticleListing } from "@/components/articles/listing";
 import { parseFilters } from "@/features/articles/filters";
+import { findRedirect } from "@/features/articles/queries";
 import { getSettings } from "@/features/settings/queries";
 import { categoryBySlug } from "@/features/taxonomy/queries";
 import { breadcrumbLd, jsonLd, pageMetadata } from "@/lib/seo";
@@ -25,7 +26,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const [category, settings] = await Promise.all([categoryBySlug(slug), getSettings()]);
-  if (!category) notFound();
+  if (!category) {
+    // Retired categories (e.g. merged into "Other News") forward to their replacement.
+    const r = await findRedirect(`/category/${slug}`).catch(() => null);
+    if (r) permanentRedirect(r.to_path);
+    notFound();
+  }
   const filters = parseFilters(await searchParams);
   const politics = category.article_type === "politics";
   return (

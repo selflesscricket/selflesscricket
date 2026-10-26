@@ -27,6 +27,8 @@ const GROUPS: { key: Exclude<keyof Result, "articles">; label: string; prefix: s
 
 const QUICK = [
   { href: "/search?sort=trending", label: "🔥 Trending now" },
+  { href: "/cricket", label: "🏏 Cricket" },
+  { href: "/politics", label: "🏛️ Politics" },
   { href: "/best-stories", label: "⭐ Best stories" },
   { href: "/players", label: "Players" },
   { href: "/teams", label: "Teams" },
@@ -34,7 +36,7 @@ const QUICK = [
 ];
 
 /** Full-screen search, app style. Results are fetched as you type (debounced, cancellable). */
-export function SearchOverlay({ open, onClose, categories }: { open: boolean; onClose: () => void; categories: { href: string; label: string }[] }) {
+export function SearchOverlay({ open, onClose, categories }: { open: boolean; onClose: () => void; categories: { href: string; label: string; type?: "cricket" | "politics" }[] }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -142,16 +144,19 @@ export function SearchOverlay({ open, onClose, categories }: { open: boolean; on
                   ))}
                 </div>
               </div>
-              {categories.length > 0 && (
-                <div>
-                  <p className="mb-3 text-xs font-bold tracking-widest text-subtle uppercase">Categories</p>
-                  <div className="flex flex-wrap gap-2">
-                    {categories.map((c) => (
-                      <Chip key={c.href} onClick={() => go(c.href)}>{c.label}</Chip>
-                    ))}
+              {(["cricket", "politics"] as const).map((type) => {
+                const list = categories.filter((c) => (c.type ?? "cricket") === type);
+                return list.length > 0 ? (
+                  <div key={type}>
+                    <p className="mb-3 text-xs font-bold tracking-widest text-subtle uppercase">{type === "cricket" ? "Cricket categories" : "Politics categories"}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {list.map((c) => (
+                        <Chip key={c.href} onClick={() => go(c.href)}>{c.label}</Chip>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                ) : null;
+              })}
             </div>
           )}
           {empty && (
