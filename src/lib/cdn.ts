@@ -11,6 +11,21 @@ const onNetlify = () => Boolean(process.env.NETLIFY || process.env.SITE_ID || pr
 
 let lastPurge = 0;
 
+/** Clears every cached public page at the edge now. Returns false (and logs) when it couldn't. */
+export async function purgePagesNow(): Promise<{ ok: boolean; error?: string }> {
+  if (!onNetlify()) return { ok: false, error: "not running on Netlify" };
+  try {
+    const { purgeCache } = await import("@netlify/functions");
+    await purgeCache({ tags: [PAGE_CACHE_TAG] });
+    lastPurge = Date.now();
+    return { ok: true };
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    console.error("page cache purge failed", error);
+    return { ok: false, error };
+  }
+}
+
 /** Clears every cached public page at the edge. Runs after the response is sent; never fails the save. */
 export function purgePages() {
   if (!onNetlify()) return;

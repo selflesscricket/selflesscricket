@@ -1,5 +1,6 @@
 import { refreshArticles, refreshEverything } from "@/lib/cache";
 import { NextResponse } from "next/server";
+import { purgePagesNow } from "@/lib/cdn";
 import { safeEqualText } from "@/lib/security";
 import { db } from "@/lib/supabase/server";
 
@@ -12,6 +13,10 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || !safeEqualText(req.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // Maintenance: ?purge=1 only clears the edge page cache (used to check purging works on the live site).
+  if (new URL(req.url).searchParams.get("purge") === "1") {
+    return NextResponse.json(await purgePagesNow(), { headers: { "cache-control": "no-store" } });
   }
   const now = new Date().toISOString();
   const { data: due } = await db()
