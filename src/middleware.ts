@@ -4,7 +4,11 @@ const SESSION_COOKIE = "sc_admin";
 
 /** The normal 404 page, without revealing that anything exists at this address. */
 function notFound(req: NextRequest) {
-  return NextResponse.rewrite(new URL("/page-not-found", req.url), { status: 404 });
+  const res = NextResponse.rewrite(new URL("/page-not-found", req.url), { status: 404 });
+  // Never stored at the edge: a cached copy could outlive the 404 and show a normal page here.
+  res.headers.set("cache-control", "private, no-store");
+  res.headers.set("x-robots-tag", "noindex, nofollow");
+  return res;
 }
 
 /** Address of the admin panel. The old /admin address answers 404 like any unknown page. */

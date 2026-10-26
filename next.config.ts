@@ -58,7 +58,7 @@ const nextConfig: NextConfig = {
       // and purged by tag on every save (src/lib/cdn.ts). The header part of the key matches the Next.js runtime's,
       // so page HTML and in-app navigation data never get mixed up.
       {
-        source: "/((?!sc-control|api|_next|icon|apple-icon|brand|favicon).*)",
+        source: "/((?!sc-control|admin|api|_next|icon|apple-icon|brand|favicon).*)",
         headers: [
           { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=604800" },
           { key: "Netlify-Cache-Tag", value: "pages" },
