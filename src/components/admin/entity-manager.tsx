@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Pencil, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { MediaField, type PickedMedia } from "@/components/admin/media/media-field";
 import { MultiSelect } from "@/components/admin/editor/multi-select";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,14 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
   const router = useRouter();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const formRef = useRef<HTMLElement>(null);
+  // Opening the form also brings it into view (on phones it sits below the list).
+  const open = (target: Item | "new") => {
+    setNotice(null);
+    setEditing(target);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const [order, setOrder] = useState(items.map((i) => i.id));
   const [pending, start] = useTransition();
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -58,17 +66,24 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
             <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-subtle" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${items.length} ${singular.toLowerCase()}s…`} className="pl-9" aria-label="Search" />
           </div>
-          <Button onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> Add</Button>
+          <Button onClick={() => open("new")}><Plus className="h-4 w-4" /> Add</Button>
         </div>
         <ul className="divide-y divide-border">
           {list.map((item) => (
             <li key={item.id} className={cn("flex items-center gap-2 px-3 py-2.5", editing !== "new" && editing?.id === item.id && "bg-brand-soft")}>
-              <button type="button" onClick={() => setEditing(item)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => open(item)} className="min-w-0 flex-1 text-left">
                 <span className="block truncate font-medium">{item.name}</span>
                 <span className="block truncate text-xs text-muted">{publicPrefix}{item.slug}</span>
               </button>
               {item.active === false && <Badge>Hidden</Badge>}
-              {counts && <span className="text-xs text-subtle tabular-nums">{counts[item.id] ?? 0}</span>}
+              {counts && (
+                <span className="shrink-0 text-xs text-subtle tabular-nums" title="Stories linked to it">
+                  {counts[item.id] ?? 0} {(counts[item.id] ?? 0) === 1 ? "story" : "stories"}
+                </span>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => open(item)} aria-label={`Edit ${item.name}`}>
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </Button>
               {sortable && !q && (
                 <span className="flex">
                   <Button variant="ghost" size="sm" aria-label="Move up" disabled={pending} onClick={() => move(item.id, -1)}><ArrowUp className="h-4 w-4" /></Button>
@@ -80,7 +95,12 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
           {!list.length && <li className="p-8 text-center text-sm text-muted">Nothing here yet.</li>}
         </ul>
       </div>
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside ref={formRef} className="scroll-mt-20 lg:sticky lg:top-6 lg:self-start">
+        {notice && !editing && (
+          <p className="mb-3 flex items-start gap-2 rounded-2xl bg-success/10 p-3 text-sm font-medium text-success" role="status">
+            <Check className="mt-0.5 h-4 w-4 shrink-0" /> {notice}
+          </p>
+        )}
         {editing ? (
           <EntityForm
             key={editing === "new" ? "new" : editing.id}
@@ -89,7 +109,11 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
             item={editing === "new" ? null : editing}
             fields={fields}
             publicPrefix={publicPrefix}
-            onDone={() => (setEditing(null), router.refresh())}
+            onDone={(saved) => {
+              setEditing(null);
+              setNotice(saved === "updated" ? `Updated. Every story linked to this ${singular.toLowerCase()} now shows the new details.` : saved === "added" ? `${singular} added.` : saved === "deleted" ? `${singular} deleted.` : null);
+              router.refresh();
+            }}
           />
         ) : (
           <p className="rounded-3xl border-2 border-dashed border-border p-6 text-center text-sm text-muted">Select an entry to edit it, or add a new one.</p>
@@ -99,7 +123,7 @@ export function EntityManager({ kind, singular, items, fields, publicPrefix, sor
   );
 }
 
-function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { kind: EntityKind; singular: string; item: Item | null; fields: EntityField[]; publicPrefix: string; onDone: () => void }) {
+function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { kind: EntityKind; singular: string; item: Item | null; fields: EntityField[]; publicPrefix: string; onDone: (saved?: "updated" | "added" | "deleted") => void }) {
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const v: Record<string, unknown> = { name: item?.name ?? "", slug: item?.slug ?? "" };
     for (const f of fields) v[f.name] = item?.[f.name] ?? (f.type === "checkbox" ? true : f.type === "multiselect" ? [] : f.type === "select" ? f.options?.[0]?.value ?? "" : "");
@@ -116,7 +140,7 @@ function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { ki
     e.preventDefault();
     start(async () => {
       const r = await saveEntityAction(kind, { ...values, id: item?.id });
-      if (r.ok) onDone();
+      if (r.ok) onDone(item ? "updated" : "added");
       else setError(r.error);
     });
   };
@@ -125,13 +149,14 @@ function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { ki
     (await confirmDialog({ title: `Delete “${item.name}”?`, message: "Articles keep their content but lose this link.", confirmLabel: "Delete", danger: true })) &&
     start(async () => {
       const r = await deleteEntityAction(kind, item.id);
-      if (r.ok) onDone();
+      if (r.ok) onDone("deleted");
       else setError(r.error ?? "Could not delete.");
     });
 
   return (
     <form onSubmit={save} className="space-y-4 rounded-3xl bg-card shadow-card ring-1 ring-border/60 p-4">
       <h2 className="font-semibold">{item ? `Edit ${singular.toLowerCase()}` : `New ${singular.toLowerCase()}`}</h2>
+      {item && <p className="-mt-2 text-xs text-muted">Changes show on every story linked to it.</p>}
       <Field label="Name" htmlFor="e-name"><Input id="e-name" required value={String(values.name)} onChange={(e) => set("name", e.target.value)} maxLength={80} /></Field>
       <Field label="URL" htmlFor="e-slug" hint={`${publicPrefix}${String(values.slug) || "(from the name)"}`}>
         <Input id="e-slug" value={String(values.slug)} onChange={(e) => set("slug", e.target.value)} placeholder="Generated from the name" />
@@ -161,8 +186,8 @@ function EntityForm({ kind, singular, item, fields, publicPrefix, onDone }: { ki
       })}
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>Save</Button>
-        <Button type="button" variant="secondary" onClick={onDone} disabled={pending}>Cancel</Button>
+        <Button type="submit" disabled={pending}>{item ? "Update" : `Add ${singular.toLowerCase()}`}</Button>
+        <Button type="button" variant="secondary" onClick={() => onDone()} disabled={pending}>Cancel</Button>
         {item && <Button type="button" variant="ghost" className="ml-auto text-danger" onClick={remove} disabled={pending}>Delete</Button>}
       </div>
     </form>

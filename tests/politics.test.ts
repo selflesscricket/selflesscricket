@@ -80,8 +80,25 @@ describe("players typed in the editor", async () => {
     });
     if (!r.ok) throw new Error(r.error);
     expect(fake.db.tables.players.map((p) => p.slug).sort()).toEqual(["abhishek-sharma", "rohit-sharma"]);
-    expect(r.newPlayers?.map((p) => p.name).sort()).toEqual(["Abhishek Sharma", "Rohit Sharma"]);
-    expect(fake.db.tables.article_players.map((l) => l.player_id).sort()).toEqual(r.newPlayers!.map((p) => p.id).sort());
+    expect(r.created?.players.map((p) => p.name).sort()).toEqual(["Abhishek Sharma", "Rohit Sharma"]);
+    expect(fake.db.tables.article_players.map((l) => l.player_id).sort()).toEqual(r.created!.players.map((p) => p.id).sort());
+  });
+
+  it("teams and tournaments typed in the editor work the same way", async () => {
+    fake.db.tables.teams = [{ id: "00000000-0000-4000-8000-0000000000b1", name: "India", slug: "india" }];
+    fake.db.tables.tournaments = [];
+    const r = await saveArticle(admin, {
+      title: "Another proper headline",
+      bodyHtml: "<p>Body text here.</p>",
+      intent: "draft",
+      newTeamNames: ["india", "Nepal"],
+      newTournamentNames: ["Asia Cup 2027"],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(fake.db.tables.teams.map((t) => t.slug).sort()).toEqual(["india", "nepal"]);
+    expect(fake.db.tables.tournaments.map((t) => t.slug)).toEqual(["asia-cup-2027"]);
+    expect(fake.db.tables.article_teams).toHaveLength(2);
+    expect(fake.db.tables.article_tournaments).toHaveLength(1);
   });
 });
 

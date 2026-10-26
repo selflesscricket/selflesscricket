@@ -76,6 +76,11 @@ function initialForm(a: EditorArticle | null): Form {
 }
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+type Named = { id: string; name: string };
+const merge = (a: Named[], b: Named[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+/** After a save, typed names in a picker become the ids of the entries the server created for them. */
+const swapNames = (values: string[], made: Named[]) =>
+  made.length ? [...new Set(values.map((v) => (isUuid(v) ? v : (made.find((m) => m.name.toLowerCase() === v.toLowerCase().replace(/\s+/g, " "))?.id ?? v))))] : values;
 
 const toLocalInput = (iso: string | null) => {
   if (!iso) return "";
@@ -163,9 +168,11 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
     setDirty(true);
   };
   const typeCategories = options.categories.filter((c) => c.article_type === form.articleType);
-  // Players created from this editor, until the page's options are reloaded.
-  const [extraPlayers, setExtraPlayers] = useState<{ id: string; name: string }[]>([]);
-  const playerOptions = [...options.players, ...extraPlayers.filter((p) => !options.players.some((o) => o.id === p.id))];
+  // Players, teams and tournaments created from this editor, until the page's options are reloaded.
+  const [extra, setExtra] = useState<{ players: Named[]; teams: Named[]; tournaments: Named[] }>({ players: [], teams: [], tournaments: [] });
+  const playerOptions = merge(options.players, extra.players);
+  const teamOptions = merge(options.teams, extra.teams);
+  const tournamentOptions = merge(options.tournaments, extra.tournaments);
 
   const words = countWords(htmlToText(form.bodyHtml));
   const isLive = (status === "published" || status === "scheduled") && !!publishedAt && new Date(publishedAt) <= new Date();
@@ -193,11 +200,13 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           primaryCategoryId: form.primaryCategoryId || null,
           categoryIds: form.categoryIds,
           tagNames: form.tagNames,
-          // Typed names (not ids) are new players, created on save.
+          // Typed names (not ids) are new players/teams/tournaments, created on save.
           playerIds: form.playerIds.filter(isUuid),
           newPlayerNames: form.playerIds.filter((v) => !isUuid(v)),
-          teamIds: form.teamIds,
-          tournamentIds: form.tournamentIds,
+          newTeamNames: form.teamIds.filter((v) => !isUuid(v)),
+          newTournamentNames: form.tournamentIds.filter((v) => !isUuid(v)),
+          teamIds: form.teamIds.filter(isUuid),
+          tournamentIds: form.tournamentIds.filter(isUuid),
           storyType: form.storyType,
           cricketFormat: form.cricketFormat || null,
           heroMediaId: form.hero?.id ?? null,
@@ -243,14 +252,18 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
         idRef.current = res.id;
         setBaseUpdatedAt(res.updatedAt);
         setSavedAt(res.updatedAt);
-        const created = res.newPlayers ?? [];
-        if (created.length) setExtraPlayers((x) => [...x, ...created.filter((p) => !x.some((y) => y.id === p.id))]);
+        const made = res.created ?? { players: [], teams: [], tournaments: [] };
+        setExtra((x) => ({
+          players: merge(x.players, made.players),
+          teams: merge(x.teams, made.teams),
+          tournaments: merge(x.tournaments, made.tournaments),
+        }));
         setForm((f) => ({
           ...f,
           slug: res.slug,
-          playerIds: created.length
-            ? [...new Set(f.playerIds.map((v) => (isUuid(v) ? v : (created.find((p) => p.name.toLowerCase() === v.toLowerCase().replace(/\s+/g, " "))?.id ?? v))))]
-            : f.playerIds,
+          playerIds: swapNames(f.playerIds, made.players),
+          teamIds: swapNames(f.teamIds, made.teams),
+          tournamentIds: swapNames(f.tournamentIds, made.tournaments),
         }));
         setDirty(false);
         try {
@@ -435,11 +448,11 @@ export function ArticleEditor({ article, options }: { article: EditorArticle | n
           <div className="grid gap-4 sm:grid-cols-2">
             {form.articleType === "cricket" && (
               <>
-                <Field label="Players" hint="Not in the list? Type the name and press Enter: the player is added when you save.">
+                <Field label="Players" hint="Not in a list? Type the name and press Enter: it's added when you save (same for teams and tournaments).">
                   <MultiSelect creatable options={playerOptions} value={form.playerIds} onChange={(v) => set("playerIds", v)} placeholder="Search or add players" />
                 </Field>
-                <Field label="Teams"><MultiSelect options={options.teams} value={form.teamIds} onChange={(v) => set("teamIds", v)} placeholder="Search teams" /></Field>
-                <Field label="Tournaments"><MultiSelect options={options.tournaments} value={form.tournamentIds} onChange={(v) => set("tournamentIds", v)} placeholder="Search tournaments" /></Field>
+                <Field label="Teams"><MultiSelect creatable options={teamOptions} value={form.teamIds} onChange={(v) => set("teamIds", v)} placeholder="Search or add teams" /></Field>
+                <Field label="Tournaments"><MultiSelect creatable options={tournamentOptions} value={form.tournamentIds} onChange={(v) => set("tournamentIds", v)} placeholder="Search or add tournaments" /></Field>
               </>
             )}
             <Field label="Tags" hint="Press Enter to add a new tag.">

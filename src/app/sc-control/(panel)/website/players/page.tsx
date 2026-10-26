@@ -1,13 +1,15 @@
 import { EntityManager } from "@/components/admin/entity-manager";
 import { AdminHeader } from "@/components/admin/ui";
+import { linkCounts } from "@/features/taxonomy/link-counts";
 import { db } from "@/lib/supabase/server";
 
 export const metadata = { title: "Players" };
 
 export default async function PlayersAdminPage() {
-  const [{ data }, { data: teams }] = await Promise.all([
+  const [{ data }, { data: teams }, counts] = await Promise.all([
     db().from("players").select("*, photo:media(id, url, alt, width, height, provider)").order("name"),
     db().from("teams").select("id, name").order("name"),
+    linkCounts("article_players", "player_id"),
   ]);
   return (
     <>
@@ -16,6 +18,7 @@ export default async function PlayersAdminPage() {
         kind="players"
         singular="Player"
         publicPrefix="/player/"
+        counts={counts}
         items={data ?? []}
         fields={[
           { name: "photo_id", label: "Photo", type: "media", mediaKey: "photo" },
