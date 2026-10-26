@@ -3,7 +3,6 @@ import { PlainText } from "@/components/articles/plain-text";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 86400;
 export const metadata = pageMetadata({ title: "Privacy Policy", description: "How Selfless Cricket collects, uses and protects information.", path: "/privacy-policy" });
 
 export default async function PrivacyPage() {

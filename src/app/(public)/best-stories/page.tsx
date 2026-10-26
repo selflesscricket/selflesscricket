@@ -3,7 +3,6 @@ import { Container, EmptyState, PageHeader } from "@/components/articles/bits";
 import { bestStories } from "@/features/articles/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 600;
 export const metadata = pageMetadata({ title: "Our Best Stories", description: "The most-read Selfless Cricket stories of all time.", path: "/best-stories" });
 
 export default async function BestStoriesPage() {

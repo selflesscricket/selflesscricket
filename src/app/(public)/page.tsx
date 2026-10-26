@@ -11,7 +11,6 @@ import { activeCategories, categoriesOfType, trendingTopics } from "@/features/t
 import { pageMetadata } from "@/lib/seo";
 import type { ArticleCard } from "@/types/content";
 
-export const revalidate = 900;
 
 export async function generateMetadata() {
   const { seo } = await getSettings();

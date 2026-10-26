@@ -5,7 +5,6 @@ import { CricketPattern } from "@/components/layout/cricket-pattern";
 import { activeCategories, categoriesOfType, categoryCounts } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 900;
 export const metadata = pageMetadata({ title: "Categories", description: "Browse every Selfless Cricket category: Cricket and Politics.", path: "/blog" });
 
 export default async function CategoriesPage() {

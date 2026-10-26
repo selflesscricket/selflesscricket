@@ -44,8 +44,11 @@ export function cachedTimed<A extends unknown[], R>(fn: (...args: A) => Promise<
 /** Admin-only views (article list, dashboard). Cleared by any refresh below and by refreshAdmin(). */
 export const ADMIN_TAG = "admin";
 
-export function cachedAdmin<A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string, revalidate = 60): (...args: A) => Promise<R> {
-  return unstable_cache(fn, [key], { tags: [CONTENT_TAG, ADMIN_TAG], revalidate });
+/** Admin-only reads are not cached: the panel must always show what was just saved. (Kept as a wrapper for callers.) */
+export function cachedAdmin<A extends unknown[], R>(fn: (...args: A) => Promise<R>, _key: string, _revalidate?: number): (...args: A) => Promise<R> {
+  void _key;
+  void _revalidate;
+  return fn;
 }
 
 /** Call after changes only the panel shows (draft saves, inquiries), without clearing the public site's cache. */

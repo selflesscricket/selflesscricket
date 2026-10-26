@@ -9,7 +9,6 @@ import { CricketPattern } from "@/components/layout/cricket-pattern";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: "About",
   description: "From a Rohit Sharma fanpage to one of cricket's largest news communities.",

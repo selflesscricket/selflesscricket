@@ -141,5 +141,6 @@ async function editorOptionsUncached() {
     ) as Record<TagGroup, string[]>,
   };
 }
-export const editorOptions = cached(editorOptionsUncached, "admin:editor-options", 600);
+/** Not cached: a category, player or politician added a moment ago must show up in the pickers. */
+export const editorOptions = editorOptionsUncached;
 export type EditorOptions = Awaited<ReturnType<typeof editorOptionsUncached>>;

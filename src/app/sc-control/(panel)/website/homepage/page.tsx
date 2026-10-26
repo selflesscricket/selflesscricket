@@ -1,13 +1,13 @@
 import { AdminHeader } from "@/components/admin/ui";
 import { articlesByIds } from "@/features/articles/queries";
-import { homepageSections, SECTION_KINDS } from "@/features/homepage/queries";
+import { homepageSectionsUncached, SECTION_KINDS } from "@/features/homepage/queries";
 import { db } from "@/lib/supabase/server";
 import { HomepageEditor } from "./homepage-editor";
 
 export const metadata = { title: "Homepage" };
 
 export default async function HomepageAdminPage() {
-  const [sections, { data: cats }] = await Promise.all([homepageSections(true), db().from("categories").select("id, name").order("sort_order")]);
+  const [sections, { data: cats }] = await Promise.all([homepageSectionsUncached(true), db().from("categories").select("id, name").order("sort_order")]);
   const pickIds = [...new Set(sections.flatMap((s) => s.picks.map((p) => p.article_id)))];
   const picked = await articlesByIds(pickIds);
   return (

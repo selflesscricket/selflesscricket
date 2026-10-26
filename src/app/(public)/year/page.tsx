@@ -3,7 +3,6 @@ import { Container, EmptyState, PageHeader } from "@/components/articles/bits";
 import { archiveYears } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 3600;
 export const metadata = pageMetadata({ title: "Archive by Year", description: "Every Selfless Cricket story, year by year.", path: "/year" });
 
 export default async function YearIndexPage() {

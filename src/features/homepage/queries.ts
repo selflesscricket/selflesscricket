@@ -42,7 +42,7 @@ export type HomepageSection = {
   picks: { article_id: string; sort_order: number }[];
 };
 
-async function homepageSectionsUncached(includeHidden = false): Promise<HomepageSection[]> {
+export async function homepageSectionsUncached(includeHidden = false): Promise<HomepageSection[]> {
   let q = db()
     .from("homepage_sections")
     .select("id, kind, title, item_limit, sort_order, visible, category:categories(id, name, slug), picks:homepage_picks(article_id, sort_order)")

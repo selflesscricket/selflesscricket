@@ -4,7 +4,6 @@ import { Container, PageHeader } from "@/components/articles/bits";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 86400;
 export const metadata = pageMetadata({ title: "Legal Inquiries", description: "How to contact Selfless Cricket about legal matters.", path: "/legal" });
 
 export default async function LegalPage() {

@@ -2,7 +2,6 @@ import { AdminHeader } from "@/components/admin/ui";
 import { XModeToggle } from "@/components/admin/x-mode-toggle";
 import { accountStatusAction, xTokenStatus } from "@/features/x-import/actions";
 import { getSettings } from "@/features/settings/queries";
-import { activeCategories } from "@/features/taxonomy/queries";
 import { editorOptions } from "@/features/articles/admin-queries";
 import { ImportX } from "./import-x";
 
@@ -11,7 +10,9 @@ export const metadata = { title: "Post from X" };
 export const maxDuration = 60;
 
 export default async function ImportXPage() {
-  const [{ xImport }, categories, status, token, options] = await Promise.all([getSettings(), activeCategories(), accountStatusAction(), xTokenStatus(), editorOptions()]);
+  // Categories come from the (uncached) editor options, so a category added or renamed a moment ago shows up here.
+  const [{ xImport }, status, token, options] = await Promise.all([getSettings(), accountStatusAction(), xTokenStatus(), editorOptions()]);
+  const categories = options.categories;
   return (
     <>
       <AdminHeader title="Post from X" description="Pick posts from your X account and publish them as stories." />

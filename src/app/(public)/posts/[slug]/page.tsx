@@ -7,16 +7,7 @@ import { Container, SectionHeading } from "@/components/articles/bits";
 import { findRedirect, getLiveArticle, relatedArticles, sidebarLatest } from "@/features/articles/queries";
 import { approvedComments } from "@/features/comments/queries";
 import { getSettings } from "@/features/settings/queries";
-import { db } from "@/lib/supabase/server";
 import { absoluteUrl, articleLd, breadcrumbLd, jsonLd, pageMetadata } from "@/lib/seo";
-
-export const revalidate = 900;
-export const dynamicParams = true;
-// Every published story is rendered at build time so none has a slow first visit; new ones render once, then are cached.
-export async function generateStaticParams() {
-  const { data } = await db().from("articles").select("slug").eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(1000);
-  return ((data ?? []) as { slug: string }[]).map((a) => ({ slug: a.slug }));
-}
 
 type Props = { params: Promise<{ slug: string }> };
 

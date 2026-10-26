@@ -3,7 +3,6 @@ import { EntityDirectory } from "@/components/articles/entity";
 import { tagsInGroup } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 900;
 export const metadata = pageMetadata({ title: "Parties", description: "Stories about political parties.", path: "/parties" });
 
 /** Tags marked as "party" in Admin → Website → Tags; each opens its tag page with every related story. */

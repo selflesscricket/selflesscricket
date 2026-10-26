@@ -4,7 +4,6 @@ import { listTournaments } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 import { FORMATS } from "@/types/content";
 
-export const revalidate = 600;
 export const metadata = pageMetadata({ title: "Tournaments", description: "World Cups, leagues and domestic competitions.", path: "/tournaments" });
 
 export default async function TournamentsPage() {

@@ -3,7 +3,6 @@ import { PlainText } from "@/components/articles/plain-text";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 86400;
 export const metadata = pageMetadata({ title: "Terms of Use", description: "The terms for using the Selfless Cricket website.", path: "/terms" });
 
 /** Text from Admin → Website → Page text. */

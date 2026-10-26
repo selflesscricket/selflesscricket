@@ -4,6 +4,12 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { getSettingsSafe } from "@/features/settings/queries";
 import { jsonLd, organizationLd } from "@/lib/seo";
 
+/**
+ * Public pages render on every request from server-side data caches, which every save clears by tag. Netlify's
+ * page cache (stale-while-revalidate) could keep serving a page long after an edit, so it isn't used for HTML.
+ */
+export const dynamic = "force-dynamic";
+
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const { social, seo, ads, content } = await getSettingsSafe();
   const org = organizationLd(seo.siteTitle, [social.x, social.instagram, social.threads, social.youtube, social.facebook]);

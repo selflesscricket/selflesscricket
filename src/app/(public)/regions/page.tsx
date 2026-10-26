@@ -3,7 +3,6 @@ import { EntityDirectory } from "@/components/articles/entity";
 import { tagsInGroup } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 900;
 export const metadata = pageMetadata({ title: "Region", description: "Political news by state and region.", path: "/regions" });
 
 /** Tags marked as "region" in Admin → Website → Tags; each opens its tag page with every related story. */

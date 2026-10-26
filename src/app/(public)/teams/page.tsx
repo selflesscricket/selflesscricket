@@ -3,7 +3,6 @@ import { EntityDirectory } from "@/components/articles/entity";
 import { listTeams, type Team } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 600;
 export const metadata = pageMetadata({ title: "Teams", description: "International sides, franchises and domestic teams.", path: "/teams" });
 
 const GROUPS: { kind: Team["kind"]; title: string }[] = [

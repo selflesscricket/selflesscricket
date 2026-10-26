@@ -3,7 +3,6 @@ import { PlainText } from "@/components/articles/plain-text";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 86400;
 export const metadata = pageMetadata({ title: "Copyright", description: "Copyright information for content on Selfless Cricket.", path: "/copyright" });
 
 /** Text from Admin → Website → Page text. */

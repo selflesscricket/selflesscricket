@@ -3,7 +3,6 @@ import { EntityDirectory } from "@/components/articles/entity";
 import { listPlayers } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 600;
 export const metadata = pageMetadata({ title: "Players", description: "News and stories about the players fans follow most.", path: "/players" });
 
 export default async function PlayersPage() {
