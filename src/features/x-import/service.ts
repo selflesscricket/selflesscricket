@@ -177,6 +177,14 @@ export async function listPosts(opts: { handle?: string; q?: string; status?: st
 }
 
 /** First sentence (or line) of the post, cleaned up, as a starting headline. */
+/** A post's headline; a post with no text (just a video or photo) is named after its media and author. */
+export function postTitle(post: Pick<StoredPost, "text" | "media" | "author_handle">): string {
+  const t = headlineFrom(post.text ?? "");
+  if (t !== "Untitled story") return t;
+  const kind = (post.media ?? []).some((m) => m.type === "video" || m.type === "animated_gif") ? "Video" : (post.media ?? []).length ? "Photo" : "Post";
+  return post.author_handle ? `${kind} from @${post.author_handle}` : t;
+}
+
 export function headlineFrom(text: string): string {
   const clean = text
     .replace(/https?:\/\/\S+/g, "")
@@ -236,7 +244,7 @@ export async function importPosts(
       const body = embedOnly ? `${embed}${media.html}` : opts.mode === "embed" ? `${text}${embed}${media.html}` : `${text}${media.html}`;
       const heroId = opts.coverMediaId ?? media.hero?.id ?? null;
       const result = await saveArticle(admin, {
-        title: headlineFrom(post.text),
+        title: postTitle(post),
         bodyHtml: body,
         // Checked against the category in saveArticle: a mismatch fails the import instead of saving it.
         articleType: opts.articleType,

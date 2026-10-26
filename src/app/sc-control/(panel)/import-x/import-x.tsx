@@ -448,7 +448,19 @@ function PostPicker({ categories, pickers, defaultCategoryId, storePosts, checke
       {/* Appears once posts are ticked: pick a category, then publish. */}
       {selected.length > 0 && (
         <div className="sticky bottom-20 z-10 mt-4 flex flex-col gap-2 rounded-3xl bg-ink p-3 text-white shadow-2xl sm:flex-row sm:flex-wrap sm:items-center lg:bottom-4">
-          <span className="px-2 text-sm font-bold">{progress ?? `${selected.length} selected`}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelected([])}
+              disabled={busy}
+              aria-label="Close and clear the selection"
+              title="Close"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <span className="text-sm font-bold">{progress ?? `${selected.length} selected`}</span>
+          </div>
           <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
             <TypeAndCategory dark categories={categories} type={articleType} categoryId={categoryId} onChange={(t, c) => (setArticleType(t), setCategoryId(c))} />
             <CoverPicker dark value={cover} onChange={setCover} />

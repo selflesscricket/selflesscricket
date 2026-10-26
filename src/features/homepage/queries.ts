@@ -24,7 +24,7 @@ export const SECTION_KINDS: { value: SectionKind; label: string; help: string }[
   { value: "category", label: "Category section", help: "Latest stories from one category." },
   { value: "editor_picks", label: "Editor's picks", help: "Stories you choose by hand." },
   { value: "best_stories", label: "Best Stories", help: "All-time most read." },
-  { value: "topics", label: "Trending Topics", help: "Players, teams and tournaments mentioned most this month." },
+  { value: "topics", label: "Trending Topics", help: "Players, teams, tournaments, politicians, parties and regions mentioned most this month." },
   { value: "on_this_day", label: "On This Day", help: "Stories published on today's date in earlier years. Hidden when there are none." },
   { value: "about", label: "About + audience figures", help: "Short intro with the figures from Website → About figures." },
   { value: "collaborators", label: "Collaborators", help: "Brands you have worked with." },

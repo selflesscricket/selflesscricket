@@ -140,31 +140,48 @@ export const tagBySlug = cache(cached(async (slug: string) => {
  * Trending topics = the players/teams/tournaments most mentioned by articles from the last
  * 30 days. Computed from real article links, never hand-written counts.
  */
+/**
+ * Most-mentioned topics in the last 30 days. Cricket topics are players, teams and tournaments; Politics topics are
+ * politicians, parties and regions (grouped tags). Politics gets up to a third of the places when it has activity,
+ * so one side can't crowd the other out completely.
+ */
 async function trendingTopicsUncached(limit: number): Promise<{ name: string; href: string; count: number }[]> {
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const { data } = await db()
-    .from("articles")
-    .select("article_players(player:players(name, slug)), article_teams(team:teams(name, slug)), article_tournaments(tournament:tournaments(name, slug))")
-    .in("status", ["published", "scheduled"])
-    .lte("published_at", new Date().toISOString())
-    .gte("published_at", since)
-    .limit(300);
+  const query = (select: string) =>
+    db()
+      .from("articles")
+      .select(select)
+      .in("status", ["published", "scheduled"])
+      .lte("published_at", new Date().toISOString())
+      .gte("published_at", since)
+      .limit(300);
+  const cricketSelect = "article_players(player:players(name, slug)), article_teams(team:teams(name, slug)), article_tournaments(tournament:tournaments(name, slug))";
+  let res = await query(`${cricketSelect}, article_tags(tag:tags(name, slug, tag_group))`);
+  // Before the tag-group migration there's no tag_group column: cricket topics only.
+  if (res.error) res = await query(cricketSelect);
+  type Named = { name: string; slug: string } | null;
   type Row = {
-    article_players: { player: { name: string; slug: string } | null }[];
-    article_teams: { team: { name: string; slug: string } | null }[];
-    article_tournaments: { tournament: { name: string; slug: string } | null }[];
+    article_players: { player: Named }[];
+    article_teams: { team: Named }[];
+    article_tournaments: { tournament: Named }[];
+    article_tags?: { tag: (Named & { tag_group?: string | null }) | null }[];
   };
-  const counts = new Map<string, { name: string; href: string; count: number }>();
-  const bump = (name: string, href: string) => {
-    const cur = counts.get(href);
-    counts.set(href, { name, href, count: (cur?.count ?? 0) + 1 });
-  };
-  for (const row of (data ?? []) as unknown as Row[]) {
-    row.article_players.forEach((p) => p.player && bump(p.player.name, `/player/${p.player.slug}`));
-    row.article_teams.forEach((t) => t.team && bump(t.team.name, `/team/${t.team.slug}`));
-    row.article_tournaments.forEach((t) => t.tournament && bump(t.tournament.name, `/tournament/${t.tournament.slug}`));
+  type Topic = { name: string; href: string; count: number };
+  const cricket = new Map<string, Topic>();
+  const politics = new Map<string, Topic>();
+  const bump = (map: Map<string, Topic>, name: string, href: string) => map.set(href, { name, href, count: (map.get(href)?.count ?? 0) + 1 });
+  for (const row of (res.data ?? []) as unknown as Row[]) {
+    row.article_players.forEach((p) => p.player && bump(cricket, p.player.name, `/player/${p.player.slug}`));
+    row.article_teams.forEach((t) => t.team && bump(cricket, t.team.name, `/team/${t.team.slug}`));
+    row.article_tournaments.forEach((t) => t.tournament && bump(cricket, t.tournament.name, `/tournament/${t.tournament.slug}`));
+    row.article_tags?.forEach((t) => t.tag?.tag_group && bump(politics, t.tag.name, `/tag/${t.tag.slug}`));
   }
-  return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+  const byCount = (m: Map<string, Topic>) => [...m.values()].sort((a, b) => b.count - a.count);
+  const pol = byCount(politics).slice(0, Math.ceil(limit / 3));
+  const cri = byCount(cricket).slice(0, limit - pol.length);
+  // Fill any space left (e.g. little cricket activity) with more politics topics.
+  const extra = byCount(politics).slice(pol.length, pol.length + (limit - pol.length - cri.length));
+  return [...cri, ...pol, ...extra].sort((a, b) => b.count - a.count);
 }
 
 async function archiveYearsUncached(): Promise<{ year: number; articles: number }[]> {
