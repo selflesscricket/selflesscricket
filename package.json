@@ -14,7 +14,10 @@
     "classify": "tsx scripts/classify-articles.mts",
     "admin:add": "tsx scripts/add-admin.mts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "images:to-cloudinary": "tsx scripts/move-images-to-cloudinary.mts"
+    "images:to-cloudinary": "tsx scripts/move-images-to-cloudinary.mts",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
   },
   "dependencies": {
     "@netlify/functions": "^6.0.3",
@@ -50,7 +53,9 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "@opennextjs/cloudflare": "1.20.13",
+    "wrangler": "4.153.0"
   },
   "engines": {
     "node": ">=20.9"

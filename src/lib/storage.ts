@@ -1,6 +1,5 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import sharp from "sharp";
 import { env } from "@/lib/env";
 import { db } from "@/lib/supabase/server";
 
@@ -36,6 +35,10 @@ export async function storeImage(input: Buffer, folder: string, name?: string, f
   if (input.length > MAX_IMAGE_BYTES) throw new Error("Images must be under 10 MB.");
   if (!detectImage(input)) throw new Error("That file is not a supported image (JPG, PNG, WebP, GIF or AVIF).");
 
+  // Loaded only when this fallback runs (Cloudinary is the normal path). Cloudflare Workers can't run sharp,
+  // so the module name is kept out of the bundle.
+  const sharpModule = "sharp";
+  const sharp = ((await import(/* webpackIgnore: true */ sharpModule)) as { default: (typeof import("sharp"))["default"] }).default;
   const out = await sharp(input, { animated: false }).rotate().resize({ width: 2000, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
   const safe = (name ?? randomBytes(6).toString("hex")).toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9-]+/g, "-").slice(0, 60) || "image";
   const path = fixedName ? `${folder}/${safe}.webp` : `${folder}/${safe}-${randomBytes(3).toString("hex")}.webp`;
