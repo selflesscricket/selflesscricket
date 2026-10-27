@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Picture } from "@/components/ui/picture";
-import { listMediaAction } from "@/features/media/actions";
+import { listMediaAction, updateMediaAction } from "@/features/media/actions";
 import type { MediaItem } from "@/features/media/service";
 import { useUpload } from "./use-upload";
 
@@ -122,8 +122,8 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
                     <span className="absolute top-1.5 right-1.5 rounded-full bg-brand p-1 text-brand-fg opacity-0 transition group-hover:opacity-100">
                       <Check className="h-3 w-3" />
                     </span>
-                    <span className="block truncate px-1 py-1 text-left text-xs text-muted">{m.alt || "No description"}</span>
                   </button>
+                  <ImageName item={m} onSaved={(alt) => setData((d) => ({ ...d, items: d.items.map((x) => (x.id === m.id ? { ...x, alt } : x)) }))} />
                 </li>
               ))}
             </ul>
@@ -134,9 +134,66 @@ export function MediaPicker({ open, onClose, onSelect }: { open: boolean; onClos
             <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
             <Button variant="secondary" size="sm" disabled={page >= data.pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
           </div>
-          <p className="text-xs text-muted">Click an image to use it.</p>
+          <p className="text-xs text-muted">Click an image to use it · double-click its text to edit it.</p>
         </div>
       </div>
     </dialog>
+  );
+}
+
+/**
+ * The image's text under its thumbnail: its alt text, what the search box looks in, and the line shown under a
+ * story's cover. Double-click to edit it in place: Enter or clicking away saves, Escape cancels.
+ */
+function ImageName({ item, onSaved }: { item: MediaItem; onSaved: (alt: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(item.alt);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+
+  const save = async () => {
+    const alt = value.trim();
+    setEditing(false);
+    if (alt === item.alt) return;
+    setSaving(true);
+    setError(false);
+    // Only the text changes; the caption field is kept as it is.
+    const r = await updateMediaAction({ id: item.id, alt, caption: item.caption ?? "" }).catch(() => ({ ok: false }));
+    setSaving(false);
+    if (r.ok) onSaved(alt);
+    else {
+      setValue(item.alt);
+      setError(true);
+    }
+  };
+
+  if (editing) {
+    return (
+      <input
+        autoFocus
+        value={value}
+        maxLength={300}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setValue(item.alt);
+            setEditing(false);
+          }
+        }}
+        aria-label="Image text"
+        className="mt-1 w-full rounded-md border border-brand bg-card px-1.5 py-1 text-xs outline-none"
+      />
+    );
+  }
+  return (
+    <p
+      onDoubleClick={() => (setValue(item.alt), setEditing(true))}
+      title="Double-click to edit"
+      className={`mt-1 cursor-text truncate rounded-md px-1.5 py-1 text-xs select-none hover:bg-surface ${error ? "text-danger" : "text-muted"}`}
+    >
+      {saving ? "Saving…" : error ? "Couldn't save — try again" : item.alt || "No text — double-click to add"}
+    </p>
   );
 }
