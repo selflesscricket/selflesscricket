@@ -47,7 +47,8 @@ export function LeadStory({ a }: { a: Card }) {
   return (
     <article className="group relative isolate overflow-hidden rounded-3xl bg-ink text-white shadow-card">
       <Link href={`/posts/${a.slug}`} className="absolute inset-0 z-10" aria-label={a.title} />
-      <Picture media={a.hero} priority fit="contain" ratio={16 / 9} sizes="(min-width: 1024px) 66vw, 100vw" className="w-full" />
+      {/* Full width, but never taller than most of the screen: the whole picture still shows, centred on its blurred backdrop. */}
+      <Picture media={a.hero} priority fit="contain" ratio={16 / 9} sizes="(min-width: 1024px) 66vw, 100vw" className="w-full sm:max-h-[min(68vh,560px)]" />
       <div className="absolute inset-0 hidden bg-gradient-to-t from-black via-black/55 to-transparent sm:block" />
       <div className="space-y-3 p-5 sm:absolute sm:inset-x-0 sm:bottom-0 sm:p-8">
         <Kicker a={a} onImage />

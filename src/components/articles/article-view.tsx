@@ -82,7 +82,8 @@ export function ArticleView({
       {a.hero && (
         <figure className="-mx-4 mt-7 sm:mx-0">
           {/* Whole image, never cropped: natural proportions, with tall photos framed on a blurred backdrop. */}
-          <Picture media={a.hero} priority fit="contain" ratio={heroRatio(a.hero)} sizes="(min-width: 768px) 740px, 100vw" className="w-full sm:rounded-3xl" />
+          {/* Tall (portrait) photos are capped at most of the screen height, so the headline and text stay close. */}
+          <Picture media={a.hero} priority fit="contain" ratio={heroRatio(a.hero)} sizes="(min-width: 768px) 740px, 100vw" className="w-full sm:max-h-[min(75vh,620px)] sm:rounded-3xl" />
           {caption && <figcaption className="mt-2 px-4 text-xs text-subtle sm:px-1">{caption}</figcaption>}
         </figure>
       )}
