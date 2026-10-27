@@ -14,7 +14,8 @@ import type { ArticleCard } from "@/types/content";
 
 export async function generateMetadata() {
   const { seo } = await getSettings();
-  return { ...pageMetadata({ title: `Cricket News | ${seo.siteTitle}`, description: seo.description, path: "/" }), title: { absolute: `Cricket News | ${seo.siteTitle}` } };
+  const title = `${seo.siteTitle} | Cricket & Politics News`;
+  return { ...pageMetadata({ title, description: seo.description, path: "/" }), title: { absolute: title } };
 }
 
 const BRAND_KINDS = new Set(["about", "collaborators", "ad"]);

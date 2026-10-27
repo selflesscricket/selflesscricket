@@ -17,7 +17,7 @@ export const settingsSchemas = {
   seo: z.object({
     siteTitle: z.string().default("Selfless Cricket"),
     titleSuffix: z.string().default("Selfless Cricket"),
-    description: z.string().default("Cricket news, stats, and stories from Selfless Cricket."),
+    description: z.string().default("Cricket and politics news, match stats, player stories and analysis from Selfless Cricket."),
     twitterHandle: z.string().default("@selflesscricket"),
     defaultImage: z.string().optional(),
   }),

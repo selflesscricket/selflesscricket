@@ -1,4 +1,4 @@
-import { ArrowUp, Mail, Scale } from "lucide-react";
+import { ArrowUp, Mail } from "lucide-react";
 import Link from "next/link";
 import { Wordmark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
@@ -15,7 +15,7 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
     <footer className="relative mt-14 overflow-hidden bg-ink text-white sm:mt-16">
       <CricketPattern className="text-white opacity-[0.04]" />
       <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-28 sm:px-6 sm:pt-12 lg:pb-10">
-        {/* Brand row: logo and blurb on the left, socials and emails on the right (stacked on phones). */}
+        {/* Brand row: logo and blurb on the left, socials and contact email on the right (stacked on phones). */}
         <div className="flex flex-col gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <div className="space-y-3">
             <Wordmark invert />
@@ -35,11 +35,6 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
               {social.email && (
                 <a href={`mailto:${social.email}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white">
                   <Mail className="h-4 w-4 shrink-0" /> {social.email}
-                </a>
-              )}
-              {social.legalEmail && (
-                <a href={`mailto:${social.legalEmail}`} className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-white">
-                  <Scale className="h-4 w-4 shrink-0" /> <span><span className="text-white/50">Legal:</span> {social.legalEmail}</span>
                 </a>
               )}
             </div>

@@ -5,7 +5,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { getSettingsSafe } from "@/features/settings/queries";
-import { siteUrl } from "@/lib/seo";
+import { DEFAULT_SHARE_IMAGE, siteUrl } from "@/lib/seo";
 import { themeCss } from "@/lib/theme";
 import "./globals.css";
 
@@ -16,11 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getSettingsSafe();
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: `Cricket News | ${seo.siteTitle}`, template: `%s | ${seo.titleSuffix}` },
+    title: { default: `${seo.siteTitle} | Cricket & Politics News`, template: `%s | ${seo.titleSuffix}` },
     description: seo.description,
     applicationName: seo.siteTitle,
-    openGraph: { type: "website", siteName: seo.siteTitle, locale: "en_IN", images: seo.defaultImage ? [{ url: seo.defaultImage }] : undefined },
-    twitter: { card: "summary_large_image", site: seo.twitterHandle, creator: seo.twitterHandle, images: seo.defaultImage ? [seo.defaultImage] : undefined },
+    openGraph: { type: "website", siteName: seo.siteTitle, locale: "en_IN", images: [seo.defaultImage ? { url: seo.defaultImage } : { ...DEFAULT_SHARE_IMAGE, alt: seo.siteTitle }] },
+    twitter: { card: "summary_large_image", site: seo.twitterHandle, creator: seo.twitterHandle, images: [seo.defaultImage ?? DEFAULT_SHARE_IMAGE.url] },
     alternates: { types: { "application/rss+xml": "/feed.xml" } },
   };
 }
