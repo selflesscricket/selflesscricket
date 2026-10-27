@@ -1,3 +1,5 @@
+import { INFO_PAGES } from "@/lib/info-pages";
+
 /**
  * The site's main menus. Category items point to a category by its URL slug and appear only while that category
  * exists and is shown (see resolveMenus), so a menu never links to a missing page.
@@ -56,7 +58,7 @@ export function resolveMenus(activeCategorySlugs: string[]): ResolvedMenu[] {
   }));
 }
 
-/** Footer columns (Explore / Company / Legal). */
+/** Footer columns (Explore / Company / Legal / Information). */
 export const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Explore",
@@ -85,4 +87,5 @@ export const FOOTER_COLUMNS: { title: string; links: { label: string; href: stri
       { label: "Copyright", href: "/copyright" },
     ],
   },
+  { title: "Information", links: INFO_PAGES.map((p) => ({ label: p.title, href: p.href })) },
 ];

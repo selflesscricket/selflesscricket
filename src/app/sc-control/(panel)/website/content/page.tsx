@@ -8,7 +8,7 @@ export default async function ContentPage() {
   const { content } = await getSettings();
   return (
     <>
-      <AdminHeader title="Page text" description="All the wording on the homepage, About page, footer and privacy policy. Articles are edited under Articles." />
+      <AdminHeader title="Page text" description="All the wording on the homepage, About page, footer (including the Information pages) and policies. Articles are edited under Articles." />
       <ContentForm initial={content} />
     </>
   );

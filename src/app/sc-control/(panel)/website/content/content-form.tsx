@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Panel } from "@/components/admin/ui";
 import { MediaField } from "@/components/admin/media/media-field";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { saveSettingAction } from "@/features/settings/actions";
 import type { Settings } from "@/features/settings/queries";
+import { INFO_PAGES } from "@/lib/info-pages";
 
 type Content = Settings["content"];
 
@@ -99,6 +100,25 @@ export function ContentForm({ initial }: { initial: Content }) {
         <Field label="Footer description" htmlFor="footerBlurb">
           <Textarea id="footerBlurb" value={c.footerBlurb} onChange={(e) => set("footerBlurb", e.target.value)} rows={3} />
         </Field>
+      </Panel>
+
+      <Panel
+        title="Footer → Information pages"
+        description='The 4 pages linked under "Information" in the footer. Start a line with "## " for a heading and "- " for a bullet point. Leave an empty line between paragraphs. Your contact email is added at the end of each page automatically.'
+      >
+        <div className="space-y-6">
+          {INFO_PAGES.map((p) => (
+            <div key={p.key} className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={p.key} className="text-sm font-semibold">{p.title}</label>
+                <a href={p.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline">
+                  Open page <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              <Textarea id={p.key} value={c[p.key]} onChange={(e) => set(p.key, e.target.value)} rows={10} className="font-mono text-sm" />
+            </div>
+          ))}
+        </div>
       </Panel>
 
       <Panel title="Terms of Use and Copyright" description='Shown on /terms and /copyright. Same format as the privacy policy below.'>

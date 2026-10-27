@@ -42,8 +42,8 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
         </div>
 
         {/* Link columns get the full width, so category names fit on one line. */}
-        {/* Explore · Company · Legal (src/lib/navigation.ts). */}
-        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:max-w-3xl">
+        {/* Explore · Company · Legal · Information (src/lib/navigation.ts): 2×2 on phones, one row from tablets up. */}
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 lg:max-w-4xl">
           {FOOTER_COLUMNS.map((g) => (
             <Col key={g.title} title={g.title} links={g.links} />
           ))}

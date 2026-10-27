@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/supabase/server";
 import { absoluteUrl } from "@/lib/seo";
+import { INFO_PAGES } from "@/lib/info-pages";
 
 export const revalidate = 3600;
 
@@ -17,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   type Row = { slug: string; updated_at: string };
   const rows = (r: { data: unknown }) => (r.data ?? []) as Row[];
-  const staticPages = ["/", "/cricket", "/politics", "/politicians", "/parties", "/regions", "/feedback", "/terms", "/legal", "/copyright", "/blog", "/players", "/teams", "/tournaments", "/year", "/best-stories", "/about", "/contact", "/privacy-policy"];
+  const staticPages = ["/", "/cricket", "/politics", "/politicians", "/parties", "/regions", "/feedback", "/terms", "/legal", "/copyright", "/blog", "/players", "/teams", "/tournaments", "/year", "/best-stories", "/about", "/contact", "/privacy-policy", ...INFO_PAGES.map((p) => p.href)];
   return [
     ...staticPages.map((p) => ({ url: absoluteUrl(p), changeFrequency: p === "/" ? ("hourly" as const) : ("weekly" as const), priority: p === "/" ? 1 : 0.5 })),
     ...rows(articles).map((a) => ({ url: absoluteUrl(`/posts/${a.slug}`), lastModified: a.updated_at, priority: 0.8 })),
