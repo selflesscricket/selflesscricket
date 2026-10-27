@@ -14,7 +14,7 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
   return (
     <footer className="relative mt-14 overflow-hidden bg-ink text-white sm:mt-16">
       <CricketPattern className="text-white opacity-[0.04]" />
-      <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-28 sm:px-6 sm:pt-12 lg:pb-10">
+      <div className="relative mx-auto max-w-7xl px-4 pt-7 pb-28 sm:px-6 sm:pt-8 lg:pb-10">
         {/* Brand row: logo and blurb on the left, socials and contact email on the right (stacked on phones). */}
         <div className="flex flex-col gap-6 border-b border-white/10 pb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <div className="space-y-3">
@@ -42,8 +42,9 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
         </div>
 
         {/* Link columns get the full width, so category names fit on one line. */}
-        {/* Explore · Company · Legal · Information (src/lib/navigation.ts): 2×2 on phones, one row from tablets up. */}
-        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 lg:max-w-4xl">
+        {/* Explore · Company · Legal · Information (src/lib/navigation.ts): 2×2 on phones, one row from tablets up;
+            on wide screens spread edge to edge, so the last column lines up with the socials and email above. */}
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 lg:flex lg:justify-between">
           {FOOTER_COLUMNS.map((g) => (
             <Col key={g.title} title={g.title} links={g.links} />
           ))}
