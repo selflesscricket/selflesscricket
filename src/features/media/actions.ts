@@ -4,7 +4,7 @@ import { z } from "zod";
 import { refreshEverything } from "@/lib/cache";
 import { audit, requireAdmin } from "@/lib/auth/session";
 import { ALLOWED_FORMATS, CloudinaryNotConfiguredError, deleteAsset, deleteVideoAsset, getAsset, getVideoAsset, MAX_UPLOAD_BYTES, prepareVideo, MAX_VIDEO_BYTES, signUpload, signVideoUpload, UPLOAD_FOLDER, VIDEO_FOLDER, VIDEO_FORMATS, videoUrls } from "@/lib/cloudinary";
-import { deleteStoredImage, MAX_IMAGE_BYTES, STORAGE_PREFIX, storeImage } from "@/lib/storage";
+import { deleteStoredImage, STORAGE_PREFIX } from "@/lib/storage";
 import { db } from "@/lib/supabase/server";
 import { MEDIA_COLUMNS, mediaUsage, type MediaItem } from "./service";
 
@@ -19,37 +19,15 @@ export async function listMediaAction(input: { q?: string; page?: number }): Pro
 }
 
 export async function uploadSignatureAction(): Promise<
-  { ok: true; params: ReturnType<typeof signUpload>; maxBytes: number; formats: string[] } | { ok: false; error: string; useStorage?: boolean }
+  { ok: true; params: ReturnType<typeof signUpload>; maxBytes: number; formats: string[] } | { ok: false; error: string }
 > {
   await requireAdmin();
   try {
     return { ok: true, params: signUpload(), maxBytes: MAX_UPLOAD_BYTES, formats: ALLOWED_FORMATS };
   } catch (err) {
-    // No Cloudinary yet: the browser falls back to uploadToStorageAction (our Supabase Storage bucket).
-    if (err instanceof CloudinaryNotConfiguredError) return { ok: false, error: "Cloudinary is not configured.", useStorage: true };
+    // All media lives on Cloudinary; without it, uploads are refused rather than stored anywhere else.
+    if (err instanceof CloudinaryNotConfiguredError) return { ok: false, error: "Image uploads need Cloudinary. Add the Cloudinary keys in the hosting settings." };
     throw err;
-  }
-}
-
-/** Server-side upload into Supabase Storage, used until Cloudinary is configured. */
-export async function uploadToStorageAction(form: FormData): Promise<{ ok: true; item: MediaItem } | { ok: false; error: string }> {
-  const admin = await requireAdmin();
-  const file = form.get("file");
-  const alt = String(form.get("alt") ?? "").trim().slice(0, 300);
-  if (!(file instanceof File)) return { ok: false, error: "Choose an image to upload." };
-  if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.` };
-  try {
-    const stored = await storeImage(Buffer.from(await file.arrayBuffer()), "uploads", file.name);
-    const { data, error } = await db()
-      .from("media")
-      .insert({ provider: "external", public_id: `${STORAGE_PREFIX}${stored.path}`, url: stored.url, width: stored.width, height: stored.height, format: stored.format, bytes: stored.bytes, alt })
-      .select(MEDIA_COLUMNS)
-      .single();
-    if (error) return { ok: false, error: error.message };
-    await audit(admin.id, "media.upload", "media", data.id);
-    return { ok: true, item: data as MediaItem };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Upload failed." };
   }
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { registerUploadAction, registerVideoAction, uploadSignatureAction, uploadToStorageAction, videoUploadSignatureAction } from "@/features/media/actions";
+import { registerUploadAction, registerVideoAction, uploadSignatureAction, videoUploadSignatureAction } from "@/features/media/actions";
 import type { MediaItem } from "@/features/media/service";
 
 /** Signed direct upload to Cloudinary with progress, then server-side verification and registration. */
@@ -25,24 +25,6 @@ export function useUpload() {
 
   const uploadImage = async (file: File, alt: string): Promise<MediaItem | null> => {
     const sig = await uploadSignatureAction();
-    if (!sig.ok && sig.useStorage) {
-      // No Cloudinary yet: upload through the server into the Supabase Storage bucket.
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.`);
-        return null;
-      }
-      setProgress(30);
-      const form = new FormData();
-      form.append("file", file);
-      form.append("alt", alt || file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "));
-      const res = await uploadToStorageAction(form);
-      setProgress(null);
-      if (!res.ok) {
-        setError(res.error);
-        return null;
-      }
-      return res.item;
-    }
     if (!sig.ok) {
       setError(sig.error);
       return null;
