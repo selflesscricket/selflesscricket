@@ -6,7 +6,7 @@ export function siteUrl(): string {
 }
 
 /** The brand share card (logo and follower counts) shown when a page without its own picture is shared. */
-export const DEFAULT_SHARE_IMAGE = { url: "/brand/share.jpg", width: 1200, height: 675 };
+export const DEFAULT_SHARE_IMAGE = { url: "/brand/share.jpg", width: 1200, height: 630, type: "image/jpeg" };
 export const SITE_NAME = "Selfless Cricket";
 
 export function absoluteUrl(path: string): string {

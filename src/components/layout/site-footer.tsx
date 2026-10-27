@@ -21,7 +21,7 @@ export function SiteFooter({ social, content }: { social: Settings["social"]; co
             <Wordmark invert />
             {content.footerBlurb && <p className="max-w-md text-sm leading-relaxed text-white/60">{content.footerBlurb}</p>}
           </div>
-          <div className="space-y-3 lg:text-right">
+          <div className="space-y-5 lg:text-right">
             {socials.length > 0 && (
               <div className="flex flex-wrap gap-2 lg:justify-end">
                 {socials.map(({ key, href, label, Icon }) => (
