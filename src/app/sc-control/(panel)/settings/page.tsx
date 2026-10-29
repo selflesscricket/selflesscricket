@@ -9,6 +9,7 @@ import { db } from "@/lib/supabase/server";
 import { AdminUsers, Sessions, type AdminRow, type SessionRow } from "./access";
 import { Roles } from "./roles";
 import { isSuperOwner } from "@/lib/auth/super-owner";
+import { X_ACCOUNT_IMPORT_ENABLED } from "@/features/x-import/config";
 
 export const metadata = { title: "Settings" };
 
@@ -33,8 +34,9 @@ export default async function SettingsPage() {
   const status = [
     { name: "Database (Supabase)", ok: true, note: "Connected" },
     { name: "Email (Resend)", ok: integrations.email(), note: integrations.email() ? "Sign-in codes and notifications are sent" : "Needed for sign-in codes. Set RESEND_API_KEY and EMAIL_FROM." },
-    { name: "Images (Cloudinary)", ok: integrations.cloudinary(), note: integrations.cloudinary() ? "Uploads go to Cloudinary" : "Uploads go to Supabase Storage. Add CLOUDINARY_* keys to use Cloudinary." },
-    { name: "X API", ok: xConnected, note: xConnected ? "Account imports enabled" : "Optional. Add the X token on the Post from X page for account imports." },
+    { name: "Images (Cloudinary)", ok: integrations.cloudinary(), note: integrations.cloudinary() ? "Uploads go to Cloudinary" : "Image uploads are off until the CLOUDINARY_* keys are added." },
+    // Shown again when the X account import is switched back on (src/features/x-import/config.ts).
+    ...(X_ACCOUNT_IMPORT_ENABLED ? [{ name: "X API", ok: xConnected, note: xConnected ? "Account imports enabled" : "Optional. Add the X token on the Post from X page for account imports." }] : []),
   ];
 
   return (

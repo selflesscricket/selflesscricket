@@ -1,5 +1,6 @@
 import { Check, Crown, PenLine, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SUPER_OWNER_EMAIL } from "@/lib/auth/super-owner";
 
 type Role = "super" | "owner" | "editor";
 
@@ -33,7 +34,7 @@ const ROLES: { id: Role; title: string; icon: typeof Crown; who: string; can: st
     id: "super",
     title: "Super owner",
     icon: Crown,
-    who: "shashankspandey04@gmail.com",
+    who: SUPER_OWNER_EMAIL,
     can: [
       "Everything an owner can do",
       "Can never be removed, made an editor, or signed out by anyone else",

@@ -4,6 +4,7 @@ import { accountStatusAction, xTokenStatus } from "@/features/x-import/actions";
 import { getSettings } from "@/features/settings/queries";
 import { editorOptions } from "@/features/articles/admin-queries";
 import { ImportX } from "./import-x";
+import { X_ACCOUNT_IMPORT_ENABLED } from "@/features/x-import/config";
 
 export const metadata = { title: "Post from X" };
 // Copying a post's photos and videos to Cloudinary can take a while.
@@ -15,7 +16,10 @@ export default async function ImportXPage() {
   const categories = options.categories;
   return (
     <>
-      <AdminHeader title="Post from X" description="Pick posts from your X account and publish them as stories." />
+      <AdminHeader
+        title="Post from X"
+        description={X_ACCOUNT_IMPORT_ENABLED ? "Pick posts from your X account and publish them as stories." : "Paste an X post link to publish it as a story."}
+      />
       <div className="mb-5">
         <XModeToggle initial={xImport.storePosts} />
       </div>

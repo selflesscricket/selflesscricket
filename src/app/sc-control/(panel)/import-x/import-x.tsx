@@ -27,6 +27,7 @@ import { ARTICLE_TYPE_LABELS, ARTICLE_TYPES, type ArticleType } from "@/lib/arti
 import { emptyGroups, TAG_GROUP_FIELDS, type GroupedTags, type TagGroup } from "@/lib/tag-groups";
 import { cn, formatDate, relativeTime } from "@/lib/utils";
 import { confirmDialog } from "@/components/ui/confirm";
+import { X_ACCOUNT_IMPORT_ENABLED } from "@/features/x-import/config";
 
 type Category = { id: string; name: string; article_type: ArticleType };
 
@@ -139,15 +140,18 @@ function DetailsFields({ type, value, onChange, pickers }: { type: ArticleType; 
   );
 }
 
-/** Two simple ways in: posts from your saved account (fetched automatically), or one post by link. */
+/**
+ * Two simple ways in: posts from your saved account (fetched automatically), or one post by link.
+ * The account part uses the X API and is switched off for now (X_ACCOUNT_IMPORT_ENABLED).
+ */
 export function ImportX(props: Props) {
   const [account, setAccount] = useState(props.account);
   const [token, setToken] = useState(props.token);
   const apiConnected = token.source !== null;
   return (
     <div className="space-y-5">
-      <AccountCard account={account} onChange={setAccount} token={token} onToken={setToken} />
-      {account && apiConnected && <PostPicker key={`${account}-${token.last4}`} {...props} account={account} />}
+      {X_ACCOUNT_IMPORT_ENABLED && <AccountCard account={account} onChange={setAccount} token={token} onToken={setToken} />}
+      {X_ACCOUNT_IMPORT_ENABLED && account && apiConnected && <PostPicker key={`${account}-${token.last4}`} {...props} account={account} />}
       <SinglePost categories={props.categories} pickers={props.pickers} defaultCategoryId={props.defaultCategoryId} storePosts={props.storePosts} />
     </div>
   );

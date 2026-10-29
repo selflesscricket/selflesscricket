@@ -286,13 +286,14 @@ describe("authorization of server actions", async () => {
 
   it("nobody can remove, demote or sign out the super owner", async () => {
     const { setAdminActiveAction, addAdminAction, revokeSessionAction } = await import("@/features/admins/actions");
+    const { SUPER_OWNER_EMAIL } = await import("@/lib/auth/super-owner");
     const superId = "00000000-0000-4000-8000-000000000001";
     const sessionId = "00000000-0000-4000-8000-000000000002";
-    fake.db.tables.admin_users = [{ id: superId, email: "shashankspandey04@gmail.com", role: "owner", active: true }];
-    fake.db.tables.admin_sessions = [{ id: sessionId, admin_id: superId, revoked_at: null, admin: { email: "shashankspandey04@gmail.com" } }];
+    fake.db.tables.admin_users = [{ id: superId, email: SUPER_OWNER_EMAIL, role: "owner", active: true }];
+    fake.db.tables.admin_sessions = [{ id: sessionId, admin_id: superId, revoked_at: null, admin: { email: SUPER_OWNER_EMAIL } }];
     actingAdmin = { id: "a1", role: "owner", email: "other-owner@example.com" };
     expect((await setAdminActiveAction(superId, false)).ok).toBe(false);
-    expect((await addAdminAction({ email: "ShashankSPandey04@gmail.com", role: "editor" })).ok).toBe(false);
+    expect((await addAdminAction({ email: SUPER_OWNER_EMAIL.toUpperCase(), role: "editor" })).ok).toBe(false);
     expect((await revokeSessionAction(sessionId)).ok).toBe(false);
     expect(fake.db.tables.admin_users[0]).toMatchObject({ active: true, role: "owner" });
     expect(fake.db.tables.admin_sessions[0].revoked_at).toBeNull();
