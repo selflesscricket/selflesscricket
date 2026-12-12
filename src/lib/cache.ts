@@ -20,6 +20,8 @@ export const PUBLIC_REVALIDATE = 900;
 export const CONTENT_TAG = "content";
 export const TAXONOMY_TAG = "taxonomy";
 export const ARTICLES_TAG = "articles";
+/** The admin-managed redirects table (lookups for unknown addresses are cached too). */
+export const REDIRECTS_TAG = "redirects";
 export const articleTag = (slug: string) => `article:${slug}`;
 export const commentsTag = (articleId: string) => `comments:${articleId}`;
 
@@ -65,15 +67,15 @@ export function refreshSite() {
 
 /** One or more stories changed: their pages plus every list. */
 export function refreshArticles(...slugs: (string | null | undefined)[]) {
-  // Also rebuild the saved story's own page straight away.
-  purgePages([...new Set(slugs.filter(Boolean) as string[])].slice(0, 3).map((s) => `/posts/${s}`));
   refreshSite();
   for (const s of new Set(slugs.filter(Boolean) as string[])) revalidateTag(articleTag(s));
 }
 
-/** A new or moderated comment: only that story's page. */
+/**
+ * A new or moderated comment: only that story's data. The edge page cache is left alone (clearing it would make every
+ * page on the site rebuild): story pages load their comments live on every visit anyway.
+ */
 export function refreshComments(articleId: string, slug?: string | null) {
-  purgePages();
   revalidateTag(commentsTag(articleId));
   if (slug) revalidateTag(articleTag(slug));
   refreshAdmin();
@@ -86,9 +88,15 @@ export function refreshTaxonomy() {
   revalidateTag(CONTENT_TAG);
 }
 
+/** A redirect was added, changed or removed (including the automatic one when a live story's address changes). */
+export function refreshRedirects() {
+  revalidateTag(REDIRECTS_TAG);
+}
+
 /** Rare, wide changes (categories/players renamed, an image replaced): every page. */
 export function refreshEverything() {
   purgePages();
+  revalidateTag(REDIRECTS_TAG);
   revalidateTag(CONTENT_TAG);
   revalidateTag(TAXONOMY_TAG);
   revalidateTag(ARTICLES_TAG);

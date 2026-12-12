@@ -27,6 +27,8 @@ export const settingsSchemas = {
     threads: z.string().default(""),
     youtube: z.string().default(""),
     facebook: z.string().default(""),
+    /** WhatsApp channel or chat link; used by whatsapp.selflesscricket.com. */
+    whatsapp: z.string().default(""),
     email: z.string().default(""),
     /** For legal queries; shown in the footer and on the Contact page. */
     legalEmail: z.string().default("legal@selflesscricket.com"),

@@ -69,9 +69,15 @@ export default async function SettingsPage() {
           <SettingsForm
             settingKey="comments"
             initial={settings.comments}
-            fields={[{ name: "autoApprove", label: "Publish comments immediately (no approval needed)", type: "checkbox" }]}
+            fields={[
+              {
+                name: "autoApprove",
+                label: "Publish comments immediately (no approval needed)",
+                type: "checkbox",
+                hint: "On by default. Turn off to hold new comments under Comments → Awaiting review. Spam checks, rate limits and reader reports apply either way, and you can hide or delete any comment.",
+              },
+            ]}
           />
-          <p className="mt-3 text-xs text-muted">On by default. Turn off to hold new comments under Comments → Awaiting review. Spam checks, rate limits and reader reports apply either way, and you can hide or delete any comment.</p>
         </Panel>
         <Panel title="Notifications">
           <SettingsForm

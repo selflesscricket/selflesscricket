@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshRedirects } from "@/lib/cache";
 import { purgePages } from "@/lib/cdn";
 import { z } from "zod";
 import { audit, requireAdmin } from "@/lib/auth/session";
@@ -36,6 +37,7 @@ export async function saveRedirectAction(input: z.input<typeof schema>): Promise
   const { error } = await db().from("redirects").upsert({ ...p.data, from_path: from }, { onConflict: "from_path" });
   if (error) return { ok: false, error: error.message };
   await audit(admin.id, "redirect.save", "redirect", from);
+  refreshRedirects();
   revalidatePath(from);
   purgePages();
   return { ok: true };
@@ -45,5 +47,7 @@ export async function deleteRedirectAction(id: string): Promise<{ ok: boolean }>
   const admin = await requireAdmin();
   await db().from("redirects").delete().eq("id", z.string().uuid().parse(id));
   await audit(admin.id, "redirect.delete", "redirect", id);
+  refreshRedirects();
+  purgePages();
   return { ok: true };
 }

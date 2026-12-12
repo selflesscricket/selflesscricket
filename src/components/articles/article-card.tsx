@@ -1,5 +1,5 @@
 import { Clock, Heart, MessageCircle } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Picture } from "@/components/ui/picture";
 import { distinctSummary } from "@/lib/dedupe";
 import { cn, formatDate } from "@/lib/utils";

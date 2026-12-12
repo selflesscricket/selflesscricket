@@ -4,6 +4,7 @@ import { Check, Heart, Link2, MessageCircle, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { FacebookIcon, WhatsAppIcon, XIcon } from "@/components/branding/social-icons";
 import { Portal } from "@/components/layout/portal";
+import { loadEngagement } from "@/components/articles/engagement";
 import { cn } from "@/lib/utils";
 
 type LikeState = { liked: boolean; count: number; comments?: number };
@@ -23,17 +24,15 @@ function useLike(articleId: string, initialCount: number, initialComments: numbe
   const server = useRef<boolean | null>(null); // what the server last confirmed
 
   useEffect(() => {
-    fetch(`/api/engagement/like?articleId=${articleId}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: LikeState | null) => {
-        if (!d) return;
-        if (typeof d.comments === "number") setComments(d.comments);
-        server.current = d.liked;
-        if (touched.current) return; // the reader already tapped; their tap wins
-        setLiked(d.liked);
-        setCount(d.count);
-      })
-      .catch(() => {});
+    // Shared with the view counter and the comment list: one request per story view.
+    loadEngagement(articleId).then((d) => {
+      if (!d) return;
+      setComments(d.comments);
+      server.current = d.liked;
+      if (touched.current) return; // the reader already tapped; their tap wins
+      setLiked(d.liked);
+      setCount(d.likes);
+    });
     const onComments = (e: Event) => setComments((e as CustomEvent<number>).detail);
     window.addEventListener("sc:comments", onComments);
     return () => window.removeEventListener("sc:comments", onComments);

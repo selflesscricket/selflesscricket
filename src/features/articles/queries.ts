@@ -1,6 +1,7 @@
 import "server-only";
+import { after } from "next/server";
 import { cache } from "react";
-import { ARTICLES_TAG, articleTag, cached, cachedBy, cachedTimed } from "@/lib/cache";
+import { ARTICLES_TAG, articleTag, cached, cachedBy, cachedTimed, REDIRECTS_TAG } from "@/lib/cache";
 import { db } from "@/lib/supabase/server";
 import type { ArticleCard, ArticleFull, CategoryRef, EntityRef, MediaRef, Paged } from "@/types/content";
 import type { ArticleType } from "@/lib/article-types";
@@ -312,11 +313,28 @@ export async function relatedArticles(article: ArticleFull, limit = 4): Promise<
   return out;
 }
 
+/**
+ * Redirect lookups are cached, misses included: unknown addresses (mostly bots probing /wp-login.php and the like)
+ * then cost no database round trip. Saving or deleting a redirect clears REDIRECTS_TAG.
+ */
+const redirectFor = cachedBy(
+  async (path: string): Promise<{ id: string; to_path: string; status_code: number } | null> => {
+    const { data } = await db().from("redirects").select("id, to_path, status_code").eq("from_path", path).maybeSingle();
+    return data ?? null;
+  },
+  "redirects:lookup",
+  () => [REDIRECTS_TAG],
+);
+
 export async function findRedirect(path: string): Promise<{ to_path: string; status_code: number } | null> {
-  const { data } = await db().from("redirects").select("id, to_path, status_code, hits").eq("from_path", path).maybeSingle();
-  if (!data) return null;
-  await db().from("redirects").update({ hits: data.hits + 1 }).eq("id", data.id);
-  return data;
+  const r = await redirectFor(path);
+  if (!r) return null;
+  // The hit counter is only a statistic: counted after the response is sent, never delaying the redirect.
+  after(async () => {
+    const { data } = await db().from("redirects").select("hits").eq("id", r.id).maybeSingle();
+    if (data) await db().from("redirects").update({ hits: (data.hits as number) + 1 }).eq("id", r.id);
+  });
+  return r;
 }
 
 export type { MediaRef };

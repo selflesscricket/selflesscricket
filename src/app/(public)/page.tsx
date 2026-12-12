@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { AdSlot } from "@/components/articles/ad-slot";
 import { LeadStory, StoryCard, StoryRail, StoryRow } from "@/components/articles/article-card";
 import { Container, EmptyState, SectionHeading } from "@/components/articles/bits";

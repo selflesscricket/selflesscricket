@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { SOCIAL_SUBDOMAINS } from "./src/lib/social-subdomains";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -47,6 +48,19 @@ const nextConfig: NextConfig = {
     // server. Likes, comments and view counts load live on every visit, so they stay accurate.
     staleTimes: { dynamic: 30, static: 300 },
   },
+  // Short addresses (instagram.selflesscricket.com and so on): any path on those subdomains goes to /go/<network> on
+  // the main domain, which forwards to the link saved in the panel. Each subdomain needs a DNS record and a Netlify
+  // domain alias.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: `(?<network>${SOCIAL_SUBDOMAINS.join("|")})\\.selflesscricket\\.com` }],
+        destination: "https://selflesscricket.com/go/:network",
+        permanent: false,
+      },
+    ];
+  },
   // Browsers request /favicon.ico on their own; serve the generated brand icon.
   async rewrites() {
     return [{ source: "/favicon.ico", destination: "/icon" }];
@@ -54,17 +68,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: [...securityHeaders, { key: "Content-Security-Policy-Report-Only", value: csp }] },
-      // Public pages: cached at Netlify's edge for an hour (then refreshed in the background), keyed by the full query string,
-      // and purged by tag on every save (src/lib/cdn.ts). The header part of the key matches the Next.js runtime's,
-      // so page HTML and in-app navigation data never get mixed up.
+      // Public pages: cached at Netlify's edge for an hour (then refreshed in the background) and purged by tag on every
+      // save (src/lib/cdn.ts). Only the query parameters pages actually read are part of the key (the reader filters,
+      // ?page=, ?q= and the contact form's ?type=), so tracking tags such as ?fbclid= and ?utm_source= are served from
+      // the cache instead of rebuilding the page. The header part of the key matches the Next.js runtime's, so page HTML
+      // and in-app navigation data never get mixed up.
       {
-        source: "/((?!sc-control|admin|page-not-found|api|_next|icon|apple-icon|brand|favicon).*)",
+        source: "/((?!sc-control|admin|page-not-found|api|_next|icon|apple-icon|brand|favicon|go/).*)",
         headers: [
           { key: "Netlify-CDN-Cache-Control", value: "public, durable, s-maxage=3600, stale-while-revalidate=604800" },
           { key: "Netlify-Cache-Tag", value: "pages" },
           {
             key: "Netlify-Vary",
-            value: "query,header=x-nextjs-data|next-router-prefetch|next-router-segment-prefetch|next-router-state-tree|next-url|rsc|accept-encoding,cookie=__prerender_bypass|__next_preview_data",
+            value: "query=q|type|format|period|read|sort|page,header=x-nextjs-data|next-router-prefetch|next-router-segment-prefetch|next-router-state-tree|next-url|rsc|accept-encoding,cookie=__prerender_bypass|__next_preview_data",
           },
         ],
       },

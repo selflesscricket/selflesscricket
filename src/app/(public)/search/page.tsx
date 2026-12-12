@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Container, PageHeader } from "@/components/articles/bits";
 import { ArticleListing } from "@/components/articles/listing";
 import { parseFilters } from "@/features/articles/filters";

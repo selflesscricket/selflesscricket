@@ -2,6 +2,7 @@
 
 import { Clock, Flag, Loader2, MessageCircle, Send } from "lucide-react";
 import { useEffect, useState } from "react";
+import { loadEngagement } from "@/components/articles/engagement";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import type { PublicComment } from "@/features/comments/queries";
@@ -20,10 +21,8 @@ export function Comments({ articleId, enabled, comments: initial }: { articleId:
   // The page may come from a cache; the live list replaces it as soon as it loads.
   const [comments, setComments] = useState(initial);
   useEffect(() => {
-    fetch(`/api/comments?articleId=${articleId}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { comments?: PublicComment[] } | null) => d?.comments && setComments(d.comments))
-      .catch(() => {});
+    // Shared with the view counter and the like bar: one request per story view.
+    loadEngagement(articleId).then((d) => d && setComments(d.list));
   }, [articleId]);
 
   useEffect(() => {

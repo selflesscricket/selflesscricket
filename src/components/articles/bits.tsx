@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import type { ReactNode } from "react";
 import { CricketPattern } from "@/components/layout/cricket-pattern";
 import { cn } from "@/lib/utils";

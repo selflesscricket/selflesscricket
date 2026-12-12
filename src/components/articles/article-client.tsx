@@ -2,6 +2,7 @@
 
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
+import { loadEngagement } from "./engagement";
 
 const exact = new Intl.NumberFormat("en-IN");
 
@@ -14,15 +15,7 @@ export function ViewCount({ articleId, initial }: { articleId: string; initial: 
   const [views, setViews] = useState<number | null>(null);
   useEffect(() => {
     // A repeat request (e.g. a remount) is harmless: the server counts one view per visitor per 30 minutes.
-    fetch("/api/engagement/view", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ articleId }),
-      keepalive: true,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { views?: number | null } | null) => setViews(typeof d?.views === "number" ? d.views : initial))
-      .catch(() => setViews(initial));
+    loadEngagement(articleId).then((d) => setViews(typeof d?.views === "number" ? d.views : initial));
   }, [articleId, initial]);
   return (
     <span className="inline-flex items-center gap-1">

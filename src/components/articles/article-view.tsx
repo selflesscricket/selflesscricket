@@ -1,5 +1,5 @@
 import { Clock, ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { LogoMark } from "@/components/branding/logo";
 import { Comments } from "@/components/comments/comments";
 import { ArticleActions, ShareButtons } from "@/components/sharing/article-actions";

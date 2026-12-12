@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Container, EmptyState, PageHeader, SectionHeading } from "@/components/articles/bits";
 import { CricketPattern } from "@/components/layout/cricket-pattern";
 import { activeCategories, categoriesOfType, categoryCounts } from "@/features/taxonomy/queries";

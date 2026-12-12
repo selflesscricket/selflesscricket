@@ -40,6 +40,14 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   return filterSchema.parse(flat);
 }
 
+/** Query parameters pages read; anything else (?fbclid=, ?utm_source=…) is ignored and not part of the page cache key. */
+export const PAGE_QUERY_KEYS = ["q", "type", "format", "period", "read", "sort", "page"] as const;
+
+/** Filtered or paged listing (kept out of search results). Tracking tags alone don't count. */
+export function isFilteredQuery(params: Record<string, unknown>): boolean {
+  return PAGE_QUERY_KEYS.some((k) => params[k] !== undefined);
+}
+
 export function hasActiveFilters(f: ArticleFilters): boolean {
   return Boolean(f.q || f.type || f.format || f.period || f.read || f.sort !== "latest");
 }

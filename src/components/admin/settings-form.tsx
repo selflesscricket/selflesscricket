@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { saveSettingAction } from "@/features/settings/actions";
@@ -26,21 +26,32 @@ function setPath(obj: Value, path: string, v: unknown): Value {
 export function SettingsForm<K extends SettingsKey>({ settingKey, initial, fields }: { settingKey: K; initial: Settings[K]; fields: SettingsField[] }) {
   const [value, setValue] = useState<Value>(initial as unknown as Value);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  // Tracks only the save itself. A transition would also wait for the page refresh the save triggers (it clears the
+  // whole site's cache), which can take a while or not settle, leaving the button greyed out after a finished save.
+  const [pending, setPending] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    start(async () => {
+    setPending(true);
+    setMessage(null);
+    try {
       const r = await saveSettingAction(settingKey, value as unknown as Settings[K]);
       setMessage(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error ?? "Could not save." });
-    });
+    } catch {
+      setMessage({ ok: false, text: "Could not save. Check your connection and try again." });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <form onSubmit={submit} className="space-y-4">
       {fields.map((f) =>
         f.type === "checkbox" ? (
-          <Checkbox key={f.name} label={f.label} checked={Boolean(get(value, f.name))} onChange={(e) => setValue((v) => setPath(v, f.name, e.target.checked))} />
+          <div key={f.name}>
+            <Checkbox label={f.label} checked={Boolean(get(value, f.name))} onChange={(e) => setValue((v) => setPath(v, f.name, e.target.checked))} />
+            {f.hint && <p className="mt-2 text-xs text-muted">{f.hint}</p>}
+          </div>
         ) : (
           <Field key={f.name} label={f.label} htmlFor={`s-${f.name}`} hint={f.hint}>
             {f.type === "textarea" ? (
@@ -58,7 +69,9 @@ export function SettingsForm<K extends SettingsKey>({ settingKey, initial, field
         ),
       )}
       {message && <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`} role="status">{message.text}</p>}
-      <Button type="submit" disabled={pending}>Save</Button>
+      <div>
+        <Button type="submit" disabled={pending}>Save</Button>
+      </div>
     </form>
   );
 }

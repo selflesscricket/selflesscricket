@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Container, PageHeader } from "@/components/articles/bits";
 import { ArticleListing } from "@/components/articles/listing";
-import { parseFilters } from "@/features/articles/filters";
+import { isFilteredQuery, parseFilters } from "@/features/articles/filters";
 import { findRedirect } from "@/features/articles/queries";
 import { getSettings } from "@/features/settings/queries";
 import { categoryBySlug } from "@/features/taxonomy/queries";
@@ -14,7 +14,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { slug } = await params;
   const c = await categoryBySlug(slug);
   if (!c) return {};
-  const filtered = Object.keys(await searchParams).length > 0;
+  const filtered = isFilteredQuery(await searchParams);
   return pageMetadata({
     title: c.seo_title ?? c.name,
     description: c.seo_description ?? c.description ?? `Latest ${c.name} stories from Selfless Cricket.`,

@@ -1,5 +1,5 @@
 import { Mail, MessageSquare } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Container, PageHeader } from "@/components/articles/bits";
 import { getSettings } from "@/features/settings/queries";
 import { pageMetadata } from "@/lib/seo";

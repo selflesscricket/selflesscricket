@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { LogoMark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
 import { CricketPattern } from "@/components/layout/cricket-pattern";

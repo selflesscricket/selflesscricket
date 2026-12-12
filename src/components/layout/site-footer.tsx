@@ -1,5 +1,5 @@
 import { ArrowUp, Mail } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Wordmark } from "@/components/branding/logo";
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";

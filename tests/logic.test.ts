@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtersToQuery, hasActiveFilters, parseFilters } from "@/features/articles/filters";
+import { filtersToQuery, hasActiveFilters, isFilteredQuery, parseFilters } from "@/features/articles/filters";
 import { articleInputSchema, publishProblems } from "@/features/articles/schema";
 import { commentSchema, looksAutomated } from "@/features/comments/schema";
 import { lexicalToHtml, sanitizeArticleHtml, textToHtml } from "@/lib/sanitize";
@@ -86,6 +86,11 @@ describe("reader filters", () => {
     expect(filtersToQuery({ sort: "latest", page: 1, type: "news" })).toBe("?type=news");
     expect(filtersToQuery({ sort: "trending", period: "7d", page: 3 })).toBe("?sort=trending&period=7d&page=3");
     expect(hasActiveFilters(parseFilters({}))).toBe(false);
+  });
+  it("treats tracking tags as an unfiltered page (they are not part of the page cache key)", () => {
+    expect(isFilteredQuery({ fbclid: "IwAR123", utm_source: "facebook" })).toBe(false);
+    expect(isFilteredQuery({ page: "2" })).toBe(true);
+    expect(isFilteredQuery({ format: "t20", fbclid: "x" })).toBe(true);
   });
 });
 

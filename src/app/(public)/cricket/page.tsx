@@ -1,8 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import type { Metadata } from "next";
 import { Container, PageHeader } from "@/components/articles/bits";
 import { ArticleListing } from "@/components/articles/listing";
-import { parseFilters } from "@/features/articles/filters";
+import { isFilteredQuery, parseFilters } from "@/features/articles/filters";
 import { getSettings } from "@/features/settings/queries";
 import { activeCategories, categoriesOfType } from "@/features/taxonomy/queries";
 import { breadcrumbLd, jsonLd, pageMetadata } from "@/lib/seo";
@@ -10,7 +10,7 @@ import { breadcrumbLd, jsonLd, pageMetadata } from "@/lib/seo";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const filtered = Object.keys(await searchParams).length > 0;
+  const filtered = isFilteredQuery(await searchParams);
   return pageMetadata({ title: "Cricket", description: "Cricket news, IPL, international cricket, records and opinions from Selfless Cricket.", path: "/cricket", noindex: filtered });
 }
 

@@ -3,13 +3,10 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-/** Most a page preloads by itself; hover / touch still preloads anything beyond that. */
-const MAX_PER_PAGE = 30;
-
 /**
- * Makes moving between pages feel instant. Next.js only preloads the loading shell of dynamic pages, so a click still
- * waited for the server. This preloads the full page data for site links as they scroll into view (and on hover or
- * touch), so a click opens the page from memory. Page data is small (a few KB), so the cost is low.
+ * Makes moving between pages feel quick. Links don't preload by themselves (each preload of a server-rendered page is
+ * a separate, billed request to the server, and a page shows dozens of links); instead the full page data starts
+ * loading as soon as the reader points at or touches a link, usually a few hundred milliseconds before the click.
  */
 export function LinkPrefetcher() {
   const router = useRouter();
@@ -17,7 +14,6 @@ export function LinkPrefetcher() {
 
   useEffect(() => {
     const done = new Set<string>();
-    let budget = MAX_PER_PAGE;
     const internal = (a: HTMLAnchorElement) => {
       const href = a.getAttribute("href") ?? "";
       if (!href.startsWith("/") || href.startsWith("//") || a.target === "_blank" || a.hasAttribute("download")) return null;
@@ -34,27 +30,6 @@ export function LinkPrefetcher() {
       } catch {}
     };
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting || budget <= 0) continue;
-          const href = internal(e.target as HTMLAnchorElement);
-          io.unobserve(e.target);
-          if (href && !done.has(href)) {
-            budget--;
-            prefetch(href);
-          }
-        }
-      },
-      { rootMargin: "800px" },
-    );
-    const watch = (root: ParentNode) => root.querySelectorAll<HTMLAnchorElement>("a[href^='/']").forEach((a) => io.observe(a));
-    // Wait until the page is idle, so preloading never competes with the page itself.
-    const start = window.setTimeout(() => watch(document), 500);
-    const mo = new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && watch(n))));
-    mo.observe(document.body, { childList: true, subtree: true });
-
-    // Intent: hovering or touching a link starts loading it right away, whatever the budget.
     const onIntent = (e: Event) => {
       const a = (e.target as Element | null)?.closest?.("a");
       const href = a instanceof HTMLAnchorElement ? internal(a) : null;
@@ -64,9 +39,6 @@ export function LinkPrefetcher() {
     document.addEventListener("touchstart", onIntent, { passive: true });
 
     return () => {
-      window.clearTimeout(start);
-      io.disconnect();
-      mo.disconnect();
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("touchstart", onIntent);
     };

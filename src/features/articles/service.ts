@@ -1,5 +1,5 @@
 import "server-only";
-import { refreshAdmin, refreshArticles, refreshTaxonomy } from "@/lib/cache";
+import { refreshAdmin, refreshArticles, refreshRedirects, refreshTaxonomy } from "@/lib/cache";
 import { audit, type Admin } from "@/lib/auth/session";
 import { ARTICLE_TYPE_LABELS, isArticleType, type ArticleType } from "@/lib/article-types";
 import { sanitizeArticleHtml } from "@/lib/sanitize";
@@ -216,6 +216,7 @@ export async function saveArticle(admin: Admin, raw: ArticleInput): Promise<Save
   if (existing && existing.slug !== saved.slug && existing.status !== "draft") {
     await db().from("redirects").upsert({ from_path: `/posts/${existing.slug}`, to_path: `/posts/${saved.slug}`, status_code: 301 }, { onConflict: "from_path" });
     await db().from("redirects").delete().eq("from_path", `/posts/${saved.slug}`);
+    refreshRedirects();
   }
 
   if (input.intent !== "autosave") {

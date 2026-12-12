@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { notFound } from "next/navigation";
 import { Container, SectionHeading } from "@/components/articles/bits";
 import { EntityHeader, FactList } from "@/components/articles/entity";

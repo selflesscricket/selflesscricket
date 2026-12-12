@@ -26,27 +26,12 @@ export async function purgePagesNow(): Promise<{ ok: boolean; error?: string }> 
   }
 }
 
-/** The pages readers open most; rebuilt right after a purge so nobody waits on the database for them. */
-const WARM_PATHS = ["/", "/cricket", "/politics"];
-
 /**
- * Re-fetches pages through the site's own address, which rebuilds them and stores them in Netlify's cache again.
- * The database is far from the server (Sydney vs. Netlify's region), so a cold page can take seconds; this way the
- * first reader after a save gets a ready page.
+ * Clears every cached public page at the edge. Runs after the response is sent; never fails the save. Pages are not
+ * rebuilt here: the next reader of each page rebuilds it, so a save no longer keeps its function running (and billed)
+ * for several extra seconds, nor starts extra page builds for pages nobody opens.
  */
-async function warm(paths: string[]) {
-  const base = process.env.URL || process.env.NEXT_PUBLIC_SITE_URL;
-  if (!base) return;
-  await Promise.all(
-    [...new Set(paths)].map((p) => fetch(new URL(p, base), { headers: { "user-agent": "selfless-cricket-warmup" }, cache: "no-store" }).then((r) => r.arrayBuffer()).catch(() => null)),
-  );
-}
-
-/**
- * Clears every cached public page at the edge, then rebuilds the busiest ones (plus any `extra` pages, e.g. the story
- * just saved). Runs after the response is sent; never fails the save.
- */
-export function purgePages(extra: string[] = []) {
+export function purgePages() {
   if (!onNetlify()) return;
   const run = async () => {
     // Netlify allows two purges per tag every 5 seconds; a burst of saves needs only one.
@@ -55,9 +40,6 @@ export function purgePages(extra: string[] = []) {
     try {
       const { purgeCache } = await import("@netlify/functions");
       await purgeCache({ tags: [PAGE_CACHE_TAG] });
-      // Give the purge a moment to reach every cache before rebuilding.
-      await new Promise((r) => setTimeout(r, 1500));
-      await warm([...WARM_PATHS, ...extra]);
     } catch (err) {
       console.error("page cache purge failed", err instanceof Error ? err.message : err);
     }

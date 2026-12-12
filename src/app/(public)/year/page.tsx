@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/site-link";
 import { Container, EmptyState, PageHeader } from "@/components/articles/bits";
 import { archiveYears } from "@/features/taxonomy/queries";
 import { pageMetadata } from "@/lib/seo";
