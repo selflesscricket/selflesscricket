@@ -13,7 +13,29 @@ export type SettingsField = {
   type?: "text" | "url" | "email" | "textarea" | "checkbox";
   hint?: string;
   placeholder?: string;
+  /** An on/off switch shown beside the input, stored at this dot path (e.g. "show.x"). Missing counts as on. */
+  toggle?: { name: string; label: string };
 };
+
+/** On/off switch. `checked` false shows it off; anything else (including unset) shows it on. */
+function Switch({ checked, label, onChange }: { checked: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      onClick={() => onChange(!checked)}
+      className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-sm font-medium text-muted"
+    >
+      <span className={`relative h-6 w-11 rounded-full transition ${checked ? "bg-brand" : "bg-border"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+      </span>
+      <span className="w-7 text-left">{checked ? "On" : "Off"}</span>
+    </button>
+  );
+}
 
 type Value = Record<string, unknown>;
 
@@ -57,13 +79,23 @@ export function SettingsForm<K extends SettingsKey>({ settingKey, initial, field
             {f.type === "textarea" ? (
               <Textarea id={`s-${f.name}`} value={String(get(value, f.name) ?? "")} onChange={(e) => setValue((v) => setPath(v, f.name, e.target.value))} rows={3} />
             ) : (
-              <Input
-                id={`s-${f.name}`}
-                type={f.type === "url" ? "url" : f.type === "email" ? "email" : "text"}
-                value={String(get(value, f.name) ?? "")}
-                placeholder={f.placeholder}
-                onChange={(e) => setValue((v) => setPath(v, f.name, e.target.value))}
-              />
+              <div className="flex items-center gap-3">
+                <Input
+                  id={`s-${f.name}`}
+                  className="min-w-0 flex-1"
+                  type={f.type === "url" ? "url" : f.type === "email" ? "email" : "text"}
+                  value={String(get(value, f.name) ?? "")}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setValue((v) => setPath(v, f.name, e.target.value))}
+                />
+                {f.toggle && (
+                  <Switch
+                    checked={get(value, f.toggle.name) !== false}
+                    label={f.toggle.label}
+                    onChange={(on) => setValue((v) => setPath(v, f.toggle!.name, on))}
+                  />
+                )}
+              </div>
             )}
           </Field>
         ),

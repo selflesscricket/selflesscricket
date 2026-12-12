@@ -19,7 +19,7 @@ function validate<K extends SettingsKey>(key: K, value: Settings[K]): string | n
   }
   if (key === "social") {
     const v = value as Settings["social"];
-    for (const k of ["x", "instagram", "threads", "youtube", "facebook", "whatsapp"] as const) {
+    for (const k of ["x", "instagram", "threads", "youtube", "facebook", "whatsapp", "telegram"] as const) {
       if (v[k] && !safeUrl(v[k])) return `The ${k} link must be a full URL starting with https://`;
     }
     if (v.email && !z.string().email().safeParse(v.email).success) return "Enter a valid contact email.";

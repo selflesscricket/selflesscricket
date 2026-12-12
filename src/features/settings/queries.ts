@@ -29,6 +29,20 @@ export const settingsSchemas = {
     facebook: z.string().default(""),
     /** WhatsApp channel or chat link; used by whatsapp.selflesscricket.com. */
     whatsapp: z.string().default(""),
+    /** Telegram channel or group link; used by telegram.selflesscricket.com. */
+    telegram: z.string().default(""),
+    /** Which saved links the site shows (footer, header menu, homepage, About, Contact). Short addresses work either way. */
+    show: z
+      .object({
+        x: z.boolean().default(true),
+        instagram: z.boolean().default(true),
+        threads: z.boolean().default(true),
+        youtube: z.boolean().default(true),
+        facebook: z.boolean().default(true),
+        whatsapp: z.boolean().default(true),
+        telegram: z.boolean().default(true),
+      })
+      .prefault({}),
     email: z.string().default(""),
     /** For legal queries; shown in the footer and on the Contact page. */
     legalEmail: z.string().default("legal@selflesscricket.com"),

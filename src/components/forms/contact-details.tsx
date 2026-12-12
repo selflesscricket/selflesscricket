@@ -2,7 +2,11 @@ import { ArrowUpRight, Mail, Scale } from "lucide-react";
 import { socialLinks } from "@/components/branding/social-icons";
 import type { Settings } from "@/features/settings/queries";
 
-const handle = (url: string) => `@${url.replace(/\/$/, "").split("/").pop()?.replace(/^@/, "")}`;
+const handle = (url: string) => {
+  // WhatsApp channel and chat links end in an ID or phone number, not a name.
+  if (/whatsapp\.com|wa\.me/i.test(url)) return "Join our channel";
+  return `@${url.replace(/\/$/, "").split("/").pop()?.replace(/^@/, "")}`;
+};
 
 export function ContactDetails({ social }: { social: Settings["social"] }) {
   const socials = socialLinks(social);

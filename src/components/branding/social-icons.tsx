@@ -27,14 +27,24 @@ export const WhatsAppIcon = svg(
   <path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3ZM12 21.5c-1.7 0-3.4-.5-4.8-1.3l-.3-.2-3.6.9 1-3.5-.2-.4A9.5 9.5 0 1 1 12 21.5ZM12 .5A11.5 11.5 0 0 0 2.1 17.8L.5 23.5l5.8-1.5A11.5 11.5 0 1 0 12 .5Z" />,
 );
 
-export const SOCIALS: { key: Exclude<keyof Settings["social"], "email">; label: string; Icon: (p: IconProps) => React.JSX.Element }[] = [
+export const TelegramIcon = svg(
+  <path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z" />,
+);
+
+/** Every social profile the site can show (footer, header menu, homepage, About, Contact). Empty links are hidden. */
+export const SOCIALS: { key: keyof Settings["social"]["show"]; label: string; Icon: (p: IconProps) => React.JSX.Element }[] = [
   { key: "facebook", label: "Facebook", Icon: FacebookIcon },
   { key: "instagram", label: "Instagram", Icon: InstagramIcon },
   { key: "threads", label: "Threads", Icon: ThreadsIcon },
   { key: "x", label: "X", Icon: XIcon },
   { key: "youtube", label: "YouTube", Icon: YouTubeIcon },
+  { key: "whatsapp", label: "WhatsApp", Icon: WhatsAppIcon },
+  { key: "telegram", label: "Telegram", Icon: TelegramIcon },
 ];
 
+/** The social links the site shows: saved, valid, and switched on under Social & contact links. */
 export function socialLinks(social: Settings["social"]) {
-  return SOCIALS.map((s) => ({ ...s, href: safeUrl(social[s.key]) })).filter((s): s is typeof s & { href: string } => Boolean(s.href));
+  return SOCIALS.filter((s) => social.show?.[s.key] !== false)
+    .map((s) => ({ ...s, href: safeUrl(social[s.key]) }))
+    .filter((s): s is typeof s & { href: string } => Boolean(s.href));
 }

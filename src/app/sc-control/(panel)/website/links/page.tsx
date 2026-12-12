@@ -1,15 +1,25 @@
-import { SettingsForm } from "@/components/admin/settings-form";
+import { SettingsForm, type SettingsField } from "@/components/admin/settings-form";
 import { AdminHeader, Panel } from "@/components/admin/ui";
 import { getSettings } from "@/features/settings/queries";
 import { SOCIAL_SUBDOMAINS } from "@/lib/social-subdomains";
 
 export const metadata = { title: "Social & contact links" };
 
+const NETWORKS: SettingsField[] = [
+  { name: "x", label: "X (Twitter)", type: "url", placeholder: "https://x.com/…" },
+  { name: "instagram", label: "Instagram", type: "url" },
+  { name: "threads", label: "Threads", type: "url" },
+  { name: "youtube", label: "YouTube", type: "url" },
+  { name: "facebook", label: "Facebook", type: "url" },
+  { name: "whatsapp", label: "WhatsApp", type: "url", placeholder: "https://whatsapp.com/channel/…", hint: "Channel or chat link (e.g. https://wa.me/91…)." },
+  { name: "telegram", label: "Telegram", type: "url", placeholder: "https://t.me/…", hint: "Channel or group link." },
+];
+
 export default async function LinksPage() {
   const { social } = await getSettings();
   return (
     <>
-      <AdminHeader title="Social & contact links" description="Shown in the footer, on the About and Contact pages, and in search-engine data. Leave a field empty to hide it." />
+      <AdminHeader title="Social & contact links" description="Shown in the footer, header menu, homepage, About and Contact pages. Turn a link off to hide it from the site (its short address keeps working); an empty link is hidden too." />
       <Panel>
         <SettingsForm
           settingKey="social"
@@ -17,12 +27,8 @@ export default async function LinksPage() {
           fields={[
             { name: "email", label: "Public contact email", type: "email" },
             { name: "legalEmail", label: "Legal queries email", type: "email" },
-            { name: "x", label: "X (Twitter)", type: "url", placeholder: "https://x.com/…" },
-            { name: "instagram", label: "Instagram", type: "url" },
-            { name: "threads", label: "Threads", type: "url" },
-            { name: "youtube", label: "YouTube", type: "url" },
-            { name: "facebook", label: "Facebook", type: "url" },
-            { name: "whatsapp", label: "WhatsApp", type: "url", placeholder: "https://whatsapp.com/channel/…", hint: "Channel or chat link (e.g. https://wa.me/91…)." },
+            // Each profile link has an on/off switch beside it: whether the site shows it.
+            ...NETWORKS.map((f): SettingsField => ({ ...f, toggle: { name: `show.${f.name}`, label: `Show ${f.label} on the site` } })),
           ]}
         />
       </Panel>
