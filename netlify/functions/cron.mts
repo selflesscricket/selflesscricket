@@ -1,6 +1,8 @@
 /**
- * Netlify scheduled function: the Netlify version of the Vercel cron in vercel.json. Every 15 minutes it calls
+ * Netlify scheduled function: the Netlify version of the Vercel cron in vercel.json. Every hour it calls
  * /api/cron, which publishes scheduled stories, refreshes Trending and cleans up expired sign-in data.
+ * Hourly, not every 15 minutes: each run keeps two functions busy for ~4 s (billed even with no visitors), and
+ * a scheduled story then goes live within the hour (this run clears the cached pages when it does).
  */
 export default async function cron() {
   const base = process.env.URL; // the site's main address, set by Netlify
@@ -14,4 +16,4 @@ export default async function cron() {
   return new Response(null, { status: res.ok ? 200 : 502 });
 }
 
-export const config = { schedule: "*/15 * * * *" };
+export const config = { schedule: "0 * * * *" };

@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     db().from("admin_sessions").delete().lt("expires_at", now),
     db().from("rate_limits").delete().lt("window_start", dayAgo),
   ]);
-  // Only clear caches when a scheduled story actually went live (this job runs every 15 minutes).
+  // Only clear caches when a scheduled story actually went live (this job runs every hour).
   // ?refresh=1 forces a full refresh, e.g. after editing data directly in the database.
   if (new URL(req.url).searchParams.get("refresh") === "1") refreshEverything();
   else if (due?.length) refreshArticles(...(due as { slug: string }[]).map((d) => d.slug));
